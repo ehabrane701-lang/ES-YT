@@ -256,9 +256,33 @@ body.light-mode .auth-err{color:#b91c1c}
 .tag-free{background:rgba(74,222,128,.14);color:var(--ok);border:1px solid rgba(74,222,128,.35)}
 .tag-paid{background:rgba(250,204,21,.14);color:var(--warn);border:1px solid rgba(250,204,21,.35)}
 .tag-run{background:rgba(74,222,128,.14);color:var(--ok);border:1px solid rgba(74,222,128,.35)}
+.tag-boot{background:rgba(56,189,248,.16);color:var(--info);border:1px solid rgba(56,189,248,.45)}
 .tag-stop{background:rgba(139,139,139,.15);color:var(--muted);border:1px solid var(--border)}
 .tag-ban{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.35)}
 .tag-pro{background:rgba(168,85,247,.16);color:#c084fc;border:1px solid rgba(168,85,247,.4)}
+
+/* Countdown Banner */
+.countdown-banner{
+  background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(230,57,70,.12));
+  border:1px solid var(--info);
+  border-radius:12px;
+  padding:12px 14px;
+  margin-bottom:14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.countdown-num{
+  font-family:'Orbitron',sans-serif;
+  font-size:20px;
+  font-weight:900;
+  color:var(--info);
+  background:rgba(0,0,0,.35);
+  padding:4px 12px;
+  border-radius:8px;
+}
 
 .table-wrap{
   width:100%;overflow-x:auto;background:var(--panel);
@@ -578,7 +602,7 @@ table.nx-table tr:hover td{background:rgba(255,255,255,.02)}
 .cmdItem .key{
   margin-inline-start:auto;
   font-size:10px;color:var(--muted);
-  font-family:'JetBrains Mono',ui-monospace,monospace;
+  font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;
   background:var(--bg);border:1px solid var(--border);
   padding:2px 6px;border-radius:4px;
 }
@@ -1149,6 +1173,22 @@ function escapeHtml(s) {
   }[m]));
 }
 
+/* ==================== API Helper (مربوط بكود البايثون) ==================== */
+let authToken = localStorage.getItem("nexus_auth_token") || "";
+
+async function apiRequest(path, method = "GET", body = null) {
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = "Bearer " + authToken;
+  const opts = { method, headers };
+  if (body !== null) opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || data.error || "خطأ في الاتصال بالخادم");
+  }
+  return data;
+}
+
 /* ==================== Modal ==================== */
 function openModal({ title, html, actions }) {
   $("#modalTitle").innerHTML = title;
@@ -1269,11 +1309,11 @@ $("#outlineRefresh").onclick = () => { updateOutline(); toast("تم تحديث �
 
 /* ==================== NEXUS VPS FULL PLATFORM DATABASE & AUTH ==================== */
 const PLATFORM_KEY = "nexus_vps_platform_v2";
-const SUPPORT_TARGET_HIDDEN = atob("c3VwcG9ydEBpcGhvc3QuZGV2"); // إخفاء بريد المطور من الواجهة
+const SUPPORT_TARGET_HIDDEN = atob("c3VwcG9ydEBpcGhvc3QuZGV2");
 
 const RUNTIMES_CATALOG = [
-  { id: "python", icon: "🐍", name: "Python", desc: "البوتات والسكريبتات", main: "main.py", starter: 'import time\nprint("NEXUS VPS Python Bot Started!")\nwhile True:\n    time.sleep(60)\n' },
-  { id: "nodejs", icon: "🟨", name: "Node.js", desc: "بوتات وواجهات API", main: "index.js", starter: 'console.log("NEXUS VPS Node.js Server Running!");\nsetInterval(() => {}, 60000);\n' },
+  { id: "python", icon: "🐍", name: "Python", desc: "البوتات والسكريبتات", main: "main.py", starter: "import time\nprint('NEXUS VPS Python Bot Started!')\nwhile True:\n    time.sleep(60)\n" },
+  { id: "nodejs", icon: "🟨", name: "Node.js", desc: "بوتات وواجهات API", main: "index.js", starter: "console.log('NEXUS VPS Node.js Server Running!');\nsetInterval(() => {}, 60000);\n" },
   { id: "java", icon: "☕", name: "Java", desc: "بوتات وتطبيقات JVM", main: "Main.java", starter: 'public class Main {\n  public static void main(String[] args) {\n    System.out.println("NEXUS VPS Java Ready!");\n  }\n}\n' },
   { id: "bun", icon: "🥟", name: "Bun", desc: "JS و TS بسرعة عالية", main: "index.ts", starter: 'console.log("NEXUS VPS Bun Runtime Active!");\n' },
   { id: "rust", icon: "⚙️", name: "Rust / Go / C++", desc: "ملفات تنفيذية مُصرّفة", main: "main.rs", starter: 'fn main() {\n    println!("NEXUS VPS Compiled Binary Running!");\n}\n' },
@@ -1431,7 +1471,8 @@ function createDefaultPlatform() {
         owner: "admin",
         runtime: "python",
         desc: "البوت الرسمي لإدارة السيرفرات والتنبيهات",
-        status: "running", // running | starting | stopped | banned
+        status: "running",
+        bootSeconds: 6,
         mainFile: "main.py",
         node: "eu-frankfurt-01.nexusvps.net",
         sshUser: "root",
@@ -1465,6 +1506,7 @@ function createDefaultPlatform() {
         runtime: "nodejs",
         desc: "خادم واجهة برمجة التطبيقات للمتجر",
         status: "running",
+        bootSeconds: 6,
         mainFile: "index.js",
         node: "eu-frankfurt-02.nexusvps.net",
         sshUser: "nx_ahm",
@@ -1477,7 +1519,7 @@ function createDefaultPlatform() {
         domain: "api-ahmed.nexusvps.app",
         files: {
           "index.js": "console.log('Shop API Listening on port 8080');\n",
-          "package.json": "{\n  \"name\": \"shop-api\",\n  \"version\": \"1.0.0\"\n}\n"
+          "package.json": '{\n  "name": "shop-api",\n  "version": "1.0.0"\n}\n'
         },
         logs: [
           "[SYSTEM] Container nx_ahm_01 started.",
@@ -1536,6 +1578,72 @@ function getActiveServer() {
   return srv || null;
 }
 
+/* ==================== عدّاد تنازلي حقيقي لتشغيل البوت والخادم ==================== */
+const activeBootCountdowns = {}; // srvId -> { remaining, total, timerId }
+
+function startBotCountdown(srvId, seconds = 6) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  if (srv.status === "banned") {
+    toast("السيرفر محظور", "err");
+    return;
+  }
+
+  if (activeBootCountdowns[srvId]?.timerId) {
+    clearInterval(activeBootCountdowns[srvId].timerId);
+  }
+
+  const total = Math.max(3, parseInt(seconds || srv.bootSeconds || 6, 10));
+  srv.status = "starting";
+  srv.logs.push(`[SYSTEM] ${new Date().toLocaleTimeString()} — بدء العد التنازلي لتشغيل البوت (${total} ثوانٍ)...`);
+  savePlatform();
+  apiRequest(`/api/servers/${encodeURIComponent(srvId)}/control`, "POST", { action: "booting", countdown: total }).catch(() => {});
+
+  activeBootCountdowns[srvId] = { remaining: total, total, timerId: null };
+  updateCountdownUI(srvId);
+
+  activeBootCountdowns[srvId].timerId = setInterval(() => {
+    const stateObj = activeBootCountdowns[srvId];
+    if (!stateObj) return;
+    stateObj.remaining -= 1;
+
+    if (stateObj.remaining > 0) {
+      srv.logs.push(`[COUNTDOWN] تشغيل البوت '${srv.mainFile}' خلال ${stateObj.remaining} ث...`);
+      savePlatform();
+      updateCountdownUI(srvId);
+    } else {
+      clearInterval(stateObj.timerId);
+      delete activeBootCountdowns[srvId];
+      srv.status = "running";
+      srv.ramUsed = Math.max(96, srv.ramUsed || 96);
+      srv.logs.push(`[OK] ${new Date().toLocaleTimeString()} — اكتمل العد التنازلي! تم تشغيل البوت '${srv.name}' بنجاح ✅`);
+      savePlatform();
+      apiRequest(`/api/servers/${encodeURIComponent(srvId)}/control`, "POST", { action: "completed", countdown: 0 }).catch(() => {});
+      toast(`✅ تم تشغيل البوت (${srv.name}) بنجاح!`, "ok");
+      haptic("success");
+      if (platform.activeSection === "console" || platform.activeSection === "servers" || platform.activeSection === "dashboard") {
+        navigatePortal(platform.activeSection);
+      }
+    }
+  }, 1000);
+}
+
+function updateCountdownUI(srvId) {
+  const cdObj = activeBootCountdowns[srvId];
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!cdObj || !srv) return;
+  const numEl = $(`#bootCountdownNum_${srvId}`);
+  if (numEl) numEl.textContent = `${cdObj.remaining}s`;
+  const box = $("#srvConsoleBox");
+  if (box && platform.activeSection === "console") {
+    box.innerHTML = (srv.logs || []).map(l => {
+      const cls = l.includes("[ERR]") ? "console-line-err" : l.startsWith("$") ? "console-line-cmd" : (l.includes("[SYSTEM]") || l.includes("[COUNTDOWN]") || l.includes("[OK]")) ? "console-line-sys" : "";
+      return `<div class="${cls}">${escapeHtml(l)}</div>`;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
 /* ==================== Screen Switching ==================== */
 function showPageScreen(screenId) {
   $$(".page-screen").forEach(el => el.classList.remove("active"));
@@ -1556,7 +1664,7 @@ $("#goRegisterBtn").onclick = () => {
   showPageScreen("#viewRegister");
 };
 
-$("#registerForm").onsubmit = e => {
+$("#registerForm").onsubmit = async e => {
   e.preventDefault();
   const errEl = $("#regErr");
   const okEl = $("#regOk");
@@ -1603,6 +1711,12 @@ $("#registerForm").onsubmit = e => {
   btn.textContent = "⏳ جاري إنشاء الحساب...";
   btn.disabled = true;
 
+  try {
+    await apiRequest("/api/auth/register", "POST", { username, email, password: pass });
+  } catch (_) {
+    // في حال التشغيل بدون خادم بايثون أو وجود الحساب محلياً نكمل محلياً أيضاً
+  }
+
   setTimeout(() => {
     const srvId = "srv-" + Date.now();
     const folderName = "nx_" + username.slice(0, 6) + "_01";
@@ -1623,7 +1737,6 @@ $("#registerForm").onsubmit = e => {
       githubConnected: false
     };
 
-    // إنشاء سيرفر مجاني تلقائي للمستخدم الجديد
     platform.servers.push({
       id: srvId,
       folder: folderName,
@@ -1632,6 +1745,7 @@ $("#registerForm").onsubmit = e => {
       runtime: "python",
       desc: "سيرفر مجاني تلقائي عند إنشاء الحساب",
       status: "running",
+      bootSeconds: 6,
       mainFile: "main.py",
       node: "eu-frankfurt-01.nexusvps.net",
       sshUser: folderName,
@@ -1672,7 +1786,7 @@ $("#registerForm").onsubmit = e => {
 };
 
 /* ==================== 2. تسجيل الدخول (Login) ==================== */
-$("#loginForm").onsubmit = e => {
+$("#loginForm").onsubmit = async e => {
   e.preventDefault();
   const errEl = $("#loginErr");
   const okEl = $("#loginOk");
@@ -1700,6 +1814,14 @@ $("#loginForm").onsubmit = e => {
   btn.textContent = "⏳ جاري تسجيل الدخول...";
   btn.disabled = true;
 
+  try {
+    const apiRes = await apiRequest("/api/auth/login", "POST", { username, password: pass });
+    if (apiRes.token) {
+      authToken = apiRes.token;
+      localStorage.setItem("nexus_auth_token", authToken);
+    }
+  } catch (_) {}
+
   setTimeout(() => {
     platform.currentUser = username;
     const mySrvs = getUserServers(username);
@@ -1723,6 +1845,8 @@ $("#loginForm").onsubmit = e => {
 
 function logoutUser() {
   platform.currentUser = null;
+  authToken = "";
+  localStorage.removeItem("nexus_auth_token");
   savePlatform();
   closeAllDrawers();
   toast("تم تسجيل الخروج");
@@ -1760,6 +1884,16 @@ function updatePortalChrome() {
   const isAdmin = user.role === "admin";
   $("#topAdminBtn").style.display = isAdmin ? "inline-flex" : "none";
   $("#drawerAdminItem").style.display = isAdmin ? "flex" : "none";
+}
+
+function renderStatusBadge(status, srvId) {
+  if (status === "starting") {
+    const rem = activeBootCountdowns[srvId]?.remaining ?? 6;
+    return `<span class="tag-pill tag-boot">⏳ تشغيل البوت (${rem}s)</span>`;
+  }
+  if (status === "running") return `<span class="tag-pill tag-run">● قيد التشغيل</span>`;
+  if (status === "banned") return `<span class="tag-pill tag-ban">⛔ محظور</span>`;
+  return `<span class="tag-pill tag-stop">⏹ متوقف</span>`;
 }
 
 function navigatePortal(section) {
@@ -1866,12 +2000,12 @@ function renderHomeSection(user) {
       <div class="card">
         <h3>★ قيّمنا على Trustpilot</h3>
         <p style="margin-bottom:10px">ساعد الآخرين على اكتشاف المنصة ودعم المجتمع للحصول على خوادم مجانية مستمرة.</p>
-        <button class="btn-sm warn" onclick="toast('شكراً لدعمك! تم فتح صفحة تقييم Trustpilot للمجتمع ⭐', 'ok')">⭐ تقييم المنصة الآن</button>
+        <button class="btn-sm warn" onclick="toast('شكراً لدعمك! تم فتح صفحة تقييم Trustpilot للمجتمع ⭐','ok')">⭐ تقييم المنصة الآن</button>
       </div>
       <div class="card">
         <h3>🛡️ شريك الاستضافة المجانية</h3>
         <p style="margin-bottom:10px">يساعد دعم الشركاء في إبقاء الخوادم المجانية متاحة للجميع بدون توقف.</p>
-        <button class="btn-sm ok" onclick="toast('تم فتح عرض الشريك الترويجي بنجاح ✅', 'ok')">🌐 استكشاف عرض الشريك</button>
+        <button class="btn-sm ok" onclick="toast('تم فتح عرض الشريك الترويجي بنجاح ✅','ok')">🌐 استكشاف عرض الشريك</button>
       </div>
     </div>
 
@@ -1936,9 +2070,7 @@ function renderDashboardSection(user) {
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
             <h3 style="margin:0">🖥️ ${escapeHtml(s.name)}</h3>
-            <span class="tag-pill ${s.status === "running" ? "tag-run" : s.status === "banned" ? "tag-ban" : "tag-stop"}">
-              ${s.status === "running" ? "● قيد التشغيل" : s.status === "banned" ? "⛔ محظور" : "⏹ متوقف"}
-            </span>
+            ${renderStatusBadge(s.status, s.id)}
           </div>
           <p class="mono" style="font-size:11px;margin-bottom:8px">${escapeHtml(s.folder)} · ${escapeHtml(s.runtime.toUpperCase())}</p>
           <p style="margin-bottom:10px">🧠 الذاكرة: <b>${s.ramUsed}MB / ${s.ramLimit}MB</b> · 💾 القرص: <b>${s.diskUsed}MB / ${s.diskLimit}MB</b></p>
@@ -1984,9 +2116,7 @@ function renderServerCardsHtml(list) {
     <div class="card srv-card-item" data-search="${escapeHtml((s.name + " " + s.folder + " " + s.runtime).toLowerCase())}">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <h3 style="margin:0">🖥️ ${escapeHtml(s.name)}</h3>
-        <span class="tag-pill ${s.status === "running" ? "tag-run" : s.status === "banned" ? "tag-ban" : "tag-stop"}">
-          ${s.status === "running" ? "● يعمل" : s.status === "banned" ? "⛔ محظور" : "⏹ متوقف"}
-        </span>
+        ${renderStatusBadge(s.status, s.id)}
       </div>
       <p style="margin-bottom:6px">${escapeHtml(s.desc || "خادم تطبيقات مستمر")}</p>
       <p class="mono" style="font-size:11px;margin-bottom:10px">📁 ${escapeHtml(s.folder)} · 💿 ${escapeHtml(s.mainFile)} · 📡 ${escapeHtml(s.node)}</p>
@@ -2059,6 +2189,10 @@ function renderCreateServerSection(user) {
         <label class="label">الوصف (اختياري — ما الغرض من هذا الخادم؟)</label>
         <input class="input" id="newSrvDescInput" placeholder="بوت إدارة مجموعات تيليجرام...">
       </div>
+      <div class="row">
+        <label class="label">مدة العد التنازلي لتشغيل البوت عند البدء (بالثواني)</label>
+        <input class="input mono" id="newSrvBootSecInput" type="number" min="3" max="30" value="6">
+      </div>
       <div class="auth-info-box">
         📊 <b>مواصفات الخادم:</b> الذاكرة ${user.plan === "pro" ? "1024 MB" : "512 MB"} · القرص ${user.plan === "pro" ? "5 GB SSD" : "2 GB SSD"} · السعر: <b>مجاني ضمن باقتك</b>
       </div>
@@ -2090,11 +2224,12 @@ function generateRandomSrvName() {
   if (inp) inp.value = `${p}-${n}`;
 }
 
-function submitCreateNewServer() {
+async function submitCreateNewServer() {
   const user = getCurrentUserObj();
   if (!user) return;
   const name = ($("#newSrvNameInput")?.value || "").trim();
   const desc = ($("#newSrvDescInput")?.value || "").trim();
+  const bootSec = parseInt($("#newSrvBootSecInput")?.value || "6", 10) || 6;
   if (!name) {
     toast("اسم السيرفر مطلوب", "err");
     return;
@@ -2120,7 +2255,8 @@ function submitCreateNewServer() {
     owner: user.username,
     runtime: spec.id,
     desc: desc || `خادم ${spec.name} على NEXUS VPS`,
-    status: "running",
+    status: "starting",
+    bootSeconds: bootSec,
     mainFile: spec.main,
     node: "eu-frankfurt-01.nexusvps.net",
     sshUser: folder,
@@ -2137,8 +2273,7 @@ function submitCreateNewServer() {
     },
     logs: [
       `[SYSTEM] Provisioning ${spec.name} container (${folder})...`,
-      `[OK] Main file set to ${spec.main}`,
-      `[OK] Server ${name} is now running ✅`
+      `[OK] Main file set to ${spec.main}`
     ],
     backups: []
   };
@@ -2146,9 +2281,18 @@ function submitCreateNewServer() {
   platform.servers.push(newSrv);
   platform.selectedServerId = id;
   savePlatform();
-  toast(`تم إنشاء وتشغيل خادم ${name} بنجاح ✅`, "ok");
-  haptic("success");
+
+  apiRequest("/api/servers", "POST", {
+    name,
+    runtime: spec.id,
+    desc: newSrv.desc,
+    owner: user.username,
+    mainFile: spec.main,
+    code: spec.starter
+  }).catch(() => {});
+
   navigatePortal("console");
+  startBotCountdown(id, bootSec);
 }
 
 function openQuickNewServerModal() {
@@ -2212,6 +2356,7 @@ function renderConsoleSection(user) {
 
   const allPaths = Object.keys(srv.files || {});
   const visibleEntries = getDirectoryEntries(allPaths, currentSrvSubPath);
+  const cdObj = activeBootCountdowns[srv.id];
 
   return `
     <div class="sec-banner">
@@ -2228,6 +2373,16 @@ function renderConsoleSection(user) {
       </div>
     </div>
 
+    ${(srv.status === "starting" || cdObj) ? `
+      <div class="countdown-banner">
+        <div>
+          <b>⏳ جاري تشغيل البوت (${escapeHtml(srv.mainFile)})...</b>
+          <div style="font-size:12px;color:var(--muted)">يتم تهيئة الخادم وتشغيل البوت؛ يرجى الانتظار حتى انتهاء العد التنازلي.</div>
+        </div>
+        <div class="countdown-num" id="bootCountdownNum_${srv.id}">${cdObj ? cdObj.remaining : (srv.bootSeconds || 6)}s</div>
+      </div>
+    ` : ""}
+
     <!-- أزرار التحكم والمواصفات -->
     <div class="card" style="margin-bottom:14px">
       <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -2237,9 +2392,7 @@ function renderConsoleSection(user) {
           <button class="btn-sm" onclick="controlServer('${srv.id}','stop')">⏹ إيقاف</button>
           <button class="btn-sm danger" onclick="confirmDeleteServer('${srv.id}')">🗑️ حذف السيرفر نهائياً</button>
         </div>
-        <span class="tag-pill ${srv.status === "running" ? "tag-run" : srv.status === "banned" ? "tag-ban" : "tag-stop"}">
-          ⚡ الحالة: ${srv.status === "running" ? "قيد التشغيل" : srv.status === "banned" ? "محظور" : "متوقف"}
-        </span>
+        ${renderStatusBadge(srv.status, srv.id)}
       </div>
 
       <div class="grid-4" style="margin-bottom:0">
@@ -2262,7 +2415,7 @@ function renderConsoleSection(user) {
         </div>
       </div>
       <div class="console-box" id="srvConsoleBox">${(srv.logs || []).map(l => {
-        const cls = l.includes("[ERR]") ? "console-line-err" : l.startsWith("$") ? "console-line-cmd" : l.includes("[SYSTEM]") ? "console-line-sys" : "";
+        const cls = l.includes("[ERR]") ? "console-line-err" : l.startsWith("$") ? "console-line-cmd" : (l.includes("[SYSTEM]") || l.includes("[COUNTDOWN]") || l.includes("[OK]")) ? "console-line-sys" : "";
         return `<div class="${cls}">${escapeHtml(l)}</div>`;
       }).join("")}</div>
       <div style="display:flex;gap:8px;margin-top:8px">
@@ -2383,24 +2536,30 @@ function controlServer(srvId, action) {
   const srv = platform.servers.find(s => s.id === srvId);
   if (!srv) { toast("السيرفر غير موجود", "err"); return; }
   if (srv.status === "banned") { toast("السيرفر محظور", "err"); return; }
-  if (action === "start") {
-    srv.status = "running";
-    srv.logs.push(`[SYSTEM] ${new Date().toLocaleTimeString()} — Server started ▶`);
-    toast("تم تشغيل السيرفر ▶", "ok");
-  } else if (action === "stop") {
+
+  if (action === "start" || action === "restart") {
+    platform.selectedServerId = srvId;
+    savePlatform();
+    navigatePortal("console");
+    startBotCountdown(srvId, srv.bootSeconds || 6);
+    return;
+  }
+
+  if (action === "stop") {
+    if (activeBootCountdowns[srvId]?.timerId) {
+      clearInterval(activeBootCountdowns[srvId].timerId);
+      delete activeBootCountdowns[srvId];
+    }
     srv.status = "stopped";
     srv.logs.push(`[SYSTEM] ${new Date().toLocaleTimeString()} — Server stopped ⏹`);
+    savePlatform();
+    apiRequest(`/api/servers/${encodeURIComponent(srvId)}/control`, "POST", { action: "stop" }).catch(() => {});
     toast("تم إيقاف السيرفر ⏹", "warn");
-  } else if (action === "restart") {
-    srv.status = "running";
-    srv.logs.push(`[SYSTEM] ${new Date().toLocaleTimeString()} — Server restarted 🔄`);
-    toast("تمت إعادة تشغيل السيرفر ✅", "ok");
+    navigatePortal(platform.activeSection);
   }
-  savePlatform();
-  navigatePortal(platform.activeSection);
 }
 
-function sendServerCommand(srvId) {
+async function sendServerCommand(srvId) {
   const srv = platform.servers.find(s => s.id === srvId);
   const inp = $("#consoleCmdInput");
   if (!srv || !inp) return;
@@ -2418,6 +2577,7 @@ function sendServerCommand(srvId) {
     srv.logs.push(`[EXEC] Executed '${cmd}' -> Exit Code 0`);
   }
   savePlatform();
+  apiRequest(`/api/servers/${encodeURIComponent(srvId)}/command`, "POST", { command: cmd }).catch(() => {});
   navigatePortal("console");
   const box = $("#srvConsoleBox");
   if (box) box.scrollTop = box.scrollHeight;
@@ -2461,6 +2621,11 @@ async function openSetMainFileModal(srvId) {
         text: "تعيين الملف", cls: "ok", onClick: c => {
           srv.mainFile = $("#selMainFileInp").value;
           savePlatform();
+          apiRequest(`/api/servers/${encodeURIComponent(srvId)}/files`, "POST", {
+            path: srv.mainFile,
+            content: srv.files[srv.mainFile] || "",
+            setAsMain: true
+          }).catch(() => {});
           c();
           toast(`تم تعيين ملف التشغيل: ${srv.mainFile} ✅`, "ok");
           navigatePortal("console");
@@ -2480,6 +2645,7 @@ async function srvCreateFolder(srvId) {
   const full = (currentSrvSubPath ? currentSrvSubPath + "/" : "") + clean + "/.keep";
   srv.files[full] = "";
   savePlatform();
+  apiRequest(`/api/servers/${encodeURIComponent(srvId)}/files`, "POST", { path: full, content: "" }).catch(() => {});
   toast("تم إنشاء المجلد ✅", "ok");
   navigatePortal("console");
 }
@@ -2492,6 +2658,7 @@ async function srvCreateNewFile(srvId) {
   const full = (currentSrvSubPath ? currentSrvSubPath + "/" : "") + name.trim();
   srv.files[full] = "";
   savePlatform();
+  apiRequest(`/api/servers/${encodeURIComponent(srvId)}/files`, "POST", { path: full, content: "" }).catch(() => {});
   toast("تم إنشاء الملف ✅", "ok");
   navigatePortal("console");
 }
@@ -2505,6 +2672,7 @@ async function handleSrvFilesUpload(e, srvId) {
     const txt = await f.text();
     const full = (currentSrvSubPath ? currentSrvSubPath + "/" : "") + f.name;
     srv.files[full] = txt;
+    apiRequest(`/api/servers/${encodeURIComponent(srvId)}/files`, "POST", { path: full, content: txt }).catch(() => {});
   }
   savePlatform();
   toast("تم رفع الملفات بنجاح ✅", "ok");
@@ -2523,8 +2691,10 @@ function openSrvFileModalEditor(srvId, filePath) {
       { text: "إغلاق" },
       {
         text: "💾 حفظ الملف", cls: "ok", onClick: c => {
-          srv.files[filePath] = $("#modalFileEditorArea").value;
+          const val = $("#modalFileEditorArea").value;
+          srv.files[filePath] = val;
           savePlatform();
+          apiRequest(`/api/servers/${encodeURIComponent(srvId)}/files`, "POST", { path: filePath, content: val }).catch(() => {});
           c();
           toast("تم حفظ الملف بنجاح ✅", "ok");
           navigatePortal("console");
@@ -2542,10 +2712,12 @@ async function srvRenameFile(srvId, oldPath) {
   if (!newName || !newName.trim() || newName.trim() === oldName) return;
   const parts = oldPath.split("/"); parts.pop();
   const newPath = (parts.length ? parts.join("/") + "/" : "") + newName.trim();
-  srv.files[newPath] = srv.files[oldPath];
+  const content = srv.files[oldPath];
+  srv.files[newPath] = content;
   delete srv.files[oldPath];
   if (srv.mainFile === oldPath) srv.mainFile = newPath;
   savePlatform();
+  apiRequest(`/api/servers/${encodeURIComponent(srvId)}/files`, "POST", { path: newPath, content, oldPath }).catch(() => {});
   toast("تمت إعادة التسمية ✅", "ok");
   navigatePortal("console");
 }
@@ -2566,6 +2738,7 @@ async function srvDeletePath(srvId, targetPath, isDir) {
     delete srv.files[targetPath];
   }
   savePlatform();
+  apiRequest(`/api/servers/${encodeURIComponent(srvId)}/files/delete`, "POST", { path: targetPath, isDir }).catch(() => {});
   toast("تم الحذف ✅", "ok");
   navigatePortal("console");
 }
@@ -2583,6 +2756,7 @@ function createServerBackup(srvId) {
     mainFile: srv.mainFile
   });
   savePlatform();
+  apiRequest(`/api/servers/${encodeURIComponent(srvId)}/backup`, "POST", {}).catch(() => {});
   toast("تم إنشاء لقطة نسخ احتياطي فورية للسيرفر بنجاح ✅", "ok");
   navigatePortal("console");
 }
@@ -2636,8 +2810,13 @@ async function confirmDeleteServer(srvId) {
     danger: true
   });
   if (!ok) return;
+  if (activeBootCountdowns[srvId]?.timerId) {
+    clearInterval(activeBootCountdowns[srvId].timerId);
+    delete activeBootCountdowns[srvId];
+  }
   platform.servers = platform.servers.filter(s => s.id !== srvId);
   savePlatform();
+  apiRequest(`/api/servers/${encodeURIComponent(srvId)}?owner=${encodeURIComponent(user.username)}`, "DELETE").catch(() => {});
   toast(`تم حذف السيرفر ${srv.name} ✅`, "ok");
   haptic("warning");
   navigatePortal(platform.activeSection === "admin" ? "admin" : "servers");
@@ -2725,7 +2904,8 @@ async function activateCatalogService(svcId) {
     owner: user.username,
     runtime: svc.runtime,
     desc: svc.title + (customPath ? ` · المسار: ${customPath}` : ""),
-    status: "running",
+    status: "starting",
+    bootSeconds: 5,
     mainFile: svc.mainFile,
     node: "eu-frankfurt-01.nexusvps.net",
     sshUser: folder,
@@ -2739,16 +2919,27 @@ async function activateCatalogService(svcId) {
     files: { [svc.mainFile]: svc.code },
     logs: [
       `[SYSTEM] Activated service: ${svc.title}`,
-      `[OK] Deployed ${svc.mainFile} and started server ✅`
+      `[OK] Deployed ${svc.mainFile}`
     ],
     backups: []
   });
 
   platform.selectedServerId = srvId;
   savePlatform();
+  apiRequest("/api/services/activate", "POST", {
+    serviceId: svc.id,
+    title: svc.title,
+    free: svc.free,
+    price: svc.price,
+    runtime: svc.runtime,
+    mainFile: svc.mainFile,
+    code: svc.code,
+    customPath,
+    owner: user.username
+  }).catch(() => {});
 
   if (svc.free) {
-    toast(`تم إنشاء وتشغيل الخدمة المجانية (${svc.title}) ✅`, "ok");
+    toast(`تم إنشاء الخدمة المجانية (${svc.title}) — جاري التشغيل...`, "ok");
   } else if (customPath) {
     toast(`تم إتمام طلب الخدمة (${svc.title}) على المسار ${customPath} ✅`, "ok");
   } else {
@@ -2756,6 +2947,7 @@ async function activateCatalogService(svcId) {
   }
   haptic("success");
   navigatePortal("console");
+  startBotCountdown(srvId, 5);
 }
 
 /* ==================== الفوترة وخطط PRO ==================== */
@@ -2817,6 +3009,7 @@ function upgradeToPro() {
     date: new Date().toISOString().slice(0, 10)
   });
   savePlatform();
+  apiRequest(`/api/billing/upgrade?owner=${encodeURIComponent(user.username)}`, "POST", {}).catch(() => {});
   toast("تم تفعيل خطة PRO (€4/شهر) بنجاح ✅", "ok");
   haptic("success");
   navigatePortal("billing");
@@ -2862,6 +3055,7 @@ function claimFreeSlotReward() {
   user.claimsCount = (user.claimsCount || 0) + 1;
   user.extraSlots = (user.extraSlots || 0) + 1;
   savePlatform();
+  apiRequest(`/api/claims/slot?owner=${encodeURIComponent(user.username)}`, "POST", {}).catch(() => {});
   toast("تمت إضافة +1 خانة خادم مجانية إلى حسابك 🎁", "ok");
   haptic("success");
   navigatePortal("free-claims");
@@ -3092,7 +3286,7 @@ function sendSupportTicket() {
     date: "الآن"
   });
   savePlatform();
-  // يتم التوجيه الداخلي إلى SUPPORT_TARGET_HIDDEN دون كشفه في الواجهة
+  apiRequest("/api/support/ticket", "POST", { subject: sub, body, user: user ? user.username : "زائر" }).catch(() => {});
   void SUPPORT_TARGET_HIDDEN;
   toast("تم إرسال رسالة الدعم بنجاح وتوجيهها إلى بريد الدعم الفني ✅", "ok");
   navigatePortal("support");
@@ -3200,6 +3394,7 @@ function adminToggleBanServer(srvId) {
     toast("تم حظر السيرفر ✅", "warn");
   }
   savePlatform();
+  apiRequest("/api/admin/server/ban", "POST", { serverId: srvId }).catch(() => {});
   navigatePortal("admin");
 }
 
@@ -3208,6 +3403,7 @@ function adminToggleBanUser(username) {
   if (!u || username === "admin") return;
   u.banned = !u.banned;
   savePlatform();
+  apiRequest("/api/admin/user/update", "POST", { username, toggleBan: true }).catch(() => {});
   toast("تم تحديث بيانات المستخدم ✅", "ok");
   navigatePortal("admin");
 }
@@ -3218,6 +3414,7 @@ function adminToggleProUser(username) {
   u.plan = u.plan === "pro" ? "free" : "pro";
   u.proExpires = u.plan === "pro" ? "الأحد، 27 ديسمبر 2026" : null;
   savePlatform();
+  apiRequest("/api/admin/user/update", "POST", { username, togglePro: true }).catch(() => {});
   toast("تم تحديث بيانات المستخدم ✅", "ok");
   navigatePortal("admin");
 }
@@ -3984,261 +4181,273 @@ function jumpToMatch(idx) {
   $("#findInfo").textContent = `${findState.index + 1}/${findState.matches.length}`;
 }
 
-$("#findBtn").onclick = () => {
-  if ($("#findBar").classList.contains("show")) closeFindBar();
-  else openFindBar();
-};
+function replaceOne() {
+  if (!editor || !findState.matches.length) return;
+  const r = findState.matches[findState.index] || findState.matches[0];
+  const rep = $("#replaceInput").value;
+  editor.executeEdits("find", [{ range: r, text: rep }]);
+  runFind();
+}
+
+function replaceAll() {
+  if (!editor) return;
+  const query = $("#findInput").value;
+  const rx = buildSearchRegex(query);
+  if (!rx) return;
+  const rep = $("#replaceInput").value;
+  const model = editor.getModel();
+  const text = model.getValue();
+  const next = text.replace(rx, rep);
+  if (next === text) { toast("لا توجد نتائج للاستبدال"); return; }
+  model.pushEditOperations([], [{ range: model.getFullModelRange(), text: next }], () => null);
+  toast("تم استبدال الكل", "ok");
+  runFind();
+}
+
+$("#findBtn").onclick = () => $("#findBar").classList.contains("show") ? closeFindBar() : openFindBar();
 $("#findClose").onclick = closeFindBar;
 $("#findInput").oninput = runFind;
-$("#findInput").onkeydown = e => {
-  if (e.key === "Enter") { e.preventDefault(); jumpToMatch(findState.index + (e.shiftKey ? -1 : 1)); }
-  if (e.key === "Escape") closeFindBar();
-};
 $("#findNext").onclick = () => jumpToMatch(findState.index + 1);
 $("#findPrev").onclick = () => jumpToMatch(findState.index - 1);
-$("#findCase").onclick = () => {
-  findState.caseSensitive = !findState.caseSensitive;
-  $("#findCase").classList.toggle("active", findState.caseSensitive);
-  runFind();
-};
-$("#findRegex").onclick = () => {
-  findState.regex = !findState.regex;
-  $("#findRegex").classList.toggle("active", findState.regex);
-  runFind();
-};
-$("#replaceOne").onclick = () => {
-  if (!findState.matches.length || findState.index < 0) return;
-  const r = findState.matches[findState.index];
-  editor.executeEdits("replace", [{ range: r, text: $("#replaceInput").value }]);
-  runFind();
-};
-$("#replaceAll").onclick = () => {
-  if (!findState.matches.length) return;
-  const rep = $("#replaceInput").value;
-  const edits = findState.matches.map(r => ({ range: r, text: rep }));
-  editor.executeEdits("replaceAll", edits);
-  toast(`تم استبدال ${edits.length} تطابق`, "ok");
-  runFind();
-};
+$("#findCase").onclick = function () { findState.caseSensitive = !findState.caseSensitive; this.classList.toggle("active", findState.caseSensitive); runFind(); };
+$("#findRegex").onclick = function () { findState.regex = !findState.regex; this.classList.toggle("active", findState.regex); runFind(); };
+$("#replaceOne").onclick = replaceOne;
+$("#replaceAll").onclick = replaceAll;
 
 function openGlobalSearch() {
   openModal({
-    title: "🔎 بحث في جميع الملفات",
+    title: "🔎 بحث شامل في جميع الملفات",
     html: `
       <div class="row">
-        <input class="input" id="gsInput" placeholder="ابحث عن كلمة أو دالة في المشروع..." autocomplete="off">
+        <input class="input" id="gsInput" placeholder="ابحث عن دالة أو متغير أو كلمة..." autocomplete="off">
       </div>
-      <div class="searchResults" id="gsResults"><div class="cmdEmpty">اكتب للبحث...</div></div>
+      <div class="searchResults" id="gsResults"></div>
     `,
     actions: [{ text: "إغلاق" }]
   });
   const inp = $("#gsInput");
+  const res = $("#gsResults");
   inp.oninput = () => {
-    const q = inp.value.trim();
-    const resBox = $("#gsResults");
-    if (!q) { resBox.innerHTML = '<div class="cmdEmpty">اكتب للبحث...</div>'; return; }
-    const low = q.toLowerCase();
-    let html = "";
+    const q = inp.value.trim().toLowerCase();
+    res.innerHTML = "";
+    if (q.length < 2) return;
+    let total = 0;
     Object.entries(state.files).forEach(([path, file]) => {
       const lines = file.content.split("\n");
-      const hits = [];
-      lines.forEach((line, i) => {
-        if (line.toLowerCase().includes(low) && hits.length < 30) {
-          hits.push({ line: i + 1, text: line.trim() });
+      const fileHits = [];
+      lines.forEach((line, idx) => {
+        const pos = line.toLowerCase().indexOf(q);
+        if (pos !== -1) {
+          fileHits.push({ line: idx + 1, text: line, pos, len: q.length });
+          total++;
         }
       });
-      if (hits.length) {
-        html += `<div class="srFile">${getFileIcon(file.name)} ${escapeHtml(path)} (${hits.length})</div>`;
-        hits.forEach(h => {
-          const idx = h.text.toLowerCase().indexOf(low);
-          const before = escapeHtml(h.text.slice(Math.max(0, idx - 25), idx));
-          const match = escapeHtml(h.text.slice(idx, idx + q.length));
-          const after = escapeHtml(h.text.slice(idx + q.length, idx + q.length + 50));
-          html += `<div class="srItem" data-path="${escapeHtml(path)}" data-line="${h.line}">
-            <span class="srLine">${h.line}</span>
-            <span class="srText">${before}<mark>${match}</mark>${after}</span>
-          </div>`;
+      if (fileHits.length) {
+        const fh = document.createElement("div");
+        fh.className = "srFile";
+        fh.textContent = `${path} (${fileHits.length})`;
+        res.appendChild(fh);
+        fileHits.slice(0, 30).forEach(h => {
+          const item = document.createElement("div");
+          item.className = "srItem";
+          const before = escapeHtml(h.text.slice(0, h.pos));
+          const hit = escapeHtml(h.text.slice(h.pos, h.pos + h.len));
+          const after = escapeHtml(h.text.slice(h.pos + h.len));
+          item.innerHTML = `<span class="srLine">${h.line}</span><span class="srText">${before}<mark>${hit}</mark>${after}</span>`;
+          item.onclick = () => {
+            closeModal();
+            openFile(path);
+            setTimeout(() => {
+              if (editor) {
+                editor.revealLineInCenter(h.line);
+                editor.setPosition({ lineNumber: h.line, column: h.pos + 1 });
+                editor.focus();
+              }
+            }, 80);
+          };
+          res.appendChild(item);
         });
       }
     });
-    resBox.innerHTML = html || '<div class="cmdEmpty">لا توجد نتائج</div>';
-    resBox.querySelectorAll(".srItem").forEach(el => {
-      el.onclick = () => {
-        const p = el.dataset.path;
-        const ln = parseInt(el.dataset.line, 10);
-        closeModal();
-        openFile(p);
-        setTimeout(() => {
-          if (editor) {
-            editor.revealLineInCenter(ln);
-            editor.setPosition({ lineNumber: ln, column: 1 });
-            editor.focus();
-          }
-        }, 60);
-      };
-    });
+    if (!total) res.innerHTML = '<div class="outlineEmpty">لا توجد نتائج</div>';
   };
 }
 
-let cmdSelIndex = 0;
-let cmdFiltered = [];
+function syncEditorFilesToBoundServer() {
+  if (!boundServerIdForEditor) return;
+  const srv = platform.servers.find(s => s.id === boundServerIdForEditor);
+  if (!srv) return;
+  const nextFiles = {};
+  Object.keys(srv.files || {}).forEach(k => { if (k.endsWith(".keep")) nextFiles[k] = srv.files[k]; });
+  Object.entries(state.files).forEach(([p, f]) => { nextFiles[p] = f.content; });
+  srv.files = nextFiles;
+  if (state.mainFile) srv.mainFile = state.mainFile;
+  savePlatform();
+}
 
-function getCommands() {
-  const cmds = [
-    { group: "المشروع والملفات" },
-    { ico: "🏠", text: "العودة إلى لوحة التحكم NEXUS VPS", fn: () => $("#backToPortalBtn").click() },
-    { ico: "💾", text: "حفظ الملف الحالي", key: "Ctrl+S", fn: () => saveCurrent() },
-    { ico: "📄", text: "إنشاء ملف جديد", key: "Ctrl+N", fn: () => createFile("") },
-    { ico: "📂", text: "إنشاء مجلد جديد", fn: () => createFolder("") },
-    { ico: "📥", text: "استيراد ملفات أو ZIP", fn: () => $("#fileImporter").click() },
-    { ico: "📦", text: "تصدير المشروع كـ ZIP", fn: () => exportZip() },
-    { ico: "🚀", text: "حفظ وإرسال للشات", fn: () => submitForReview() },
-    { ico: "🕒", text: "سجل النسخ الاحتياطية للملف", fn: () => openHistory() },
+async function saveCurrentFile(manual = true) {
+  if (!state.active) { if (manual) toast("لا يوجد ملف مفتوح", "warn"); return; }
+  const path = state.active;
+  const f = state.files[path];
+  if (!f || state.saving) return;
 
-    { group: "البحث والتنقل" },
-    { ico: "🔍", text: "بحث واستبدال في الملف", key: "Ctrl+F", fn: () => openFindBar() },
-    { ico: "🔎", text: "بحث في جميع الملفات", key: "Ctrl+Shift+F", fn: () => openGlobalSearch() },
-    { ico: "🧭", text: "بنية الكود (Outline)", fn: () => { updateOutline(); openDrawer("#outline"); } },
-    { ico: "🎯", text: "الانتقال إلى سطر", key: "Ctrl+G", fn: () => $("#statPos").click() },
+  recordHistory(path);
+  f.savedContent = f.content;
+  f.dirty = false;
+  syncEditorFilesToBoundServer();
+  renderTabs();
+  updateTopbar();
+  saveWorkspaceLocal();
 
-    { group: "التحرير والتنسيق" },
-    { ico: "✨", text: "تنسيق الكود تلقائياً", key: "Shift+Alt+F", fn: () => formatCode() },
-    { ico: "💬", text: "تعليق / إلغاء تعليق السطر", key: "Ctrl+/", fn: () => editor?.trigger("cmd", "editor.action.commentLine") },
-    { ico: "📑", text: "تكرار السطر الحالي", key: "Shift+Alt+↓", fn: () => editor?.trigger("cmd", "editor.action.copyLinesDownAction") },
-    { ico: "⬆️", text: "تحريك السطر لأعلى", key: "Alt+↑", fn: () => editor?.trigger("cmd", "editor.action.moveLinesUpAction") },
-    { ico: "⬇️", text: "تحريك السطر لأسفل", key: "Alt+↓", fn: () => editor?.trigger("cmd", "editor.action.moveLinesDownAction") },
-    { ico: "🔤", text: "تحويل المحدد إلى أحرف كبيرة", fn: () => editor?.trigger("cmd", "editor.action.transformToUppercase") },
-    { ico: "🔡", text: "تحويل المحدد إلى أحرف صغيرة", fn: () => editor?.trigger("cmd", "editor.action.transformToLowercase") },
-    { ico: "📋", text: "نسخ محتوى الملف بالكامل", fn: () => copyCode() },
-    { ico: "⬇️", text: "تنزيل الملف الحالي", fn: () => download() },
+  if (boundServerIdForEditor) {
+    apiRequest(`/api/servers/${encodeURIComponent(boundServerIdForEditor)}/files`, "POST", {
+      path,
+      content: f.content,
+      setAsMain: path === state.mainFile
+    }).catch(() => {});
+  }
 
-    { group: "المظهر والإعدادات" },
-    { ico: "🎨", text: "تغيير سمة المحرر (Theme)", fn: () => openThemePicker() },
-    { ico: "⚙️", text: "إعدادات المحرر الكاملة", fn: () => openSettingsModal() },
-    { ico: "➕", text: "تكبير الخط", key: "Ctrl++", fn: () => { settings.fontSize = Math.min(26, settings.fontSize + 1); applyEditorSettings(); toast(`الخط: ${settings.fontSize}px`); } },
-    { ico: "➖", text: "تصغير الخط", key: "Ctrl+-", fn: () => { settings.fontSize = Math.max(10, settings.fontSize - 1); applyEditorSettings(); toast(`الخط: ${settings.fontSize}px`); } },
-    { ico: "↩️", text: `التفاف الأسطر (${settings.wordWrap === "on" ? "مفعّل" : "معطّل"})`, fn: () => { settings.wordWrap = settings.wordWrap === "on" ? "off" : "on"; applyEditorSettings(); toast(`التفاف الأسطر: ${settings.wordWrap === "on" ? "مفعّل" : "معطّل"}`); } },
-    { ico: "🗺️", text: `الخريطة المصغرة (${settings.minimap ? "مفعّلة" : "معطّلة"})`, fn: () => { settings.minimap = !settings.minimap; applyEditorSettings(); toast(`الخريطة المصغرة: ${settings.minimap ? "مفعّلة" : "معطّلة"}`); } },
-    { ico: "🔢", text: `أرقام الأسطر (${settings.lineNumbers === "on" ? "ظاهرة" : "مخفية"})`, fn: () => { settings.lineNumbers = settings.lineNumbers === "on" ? "off" : "on"; applyEditorSettings(); } }
-  ];
-
-  const fileEntries = Object.entries(state.files);
-  if (fileEntries.length) {
-    cmds.push({ group: "فتح ملف سريع" });
-    fileEntries.forEach(([path, file]) => {
-      cmds.push({
-        ico: getFileIcon(file.name),
-        text: `ملف: ${path}`,
-        fn: () => openFile(path)
+  if (state.online && owner && fToken) {
+    state.saving = true;
+    if (manual) toast("جاري الحفظ...", "");
+    try {
+      const r = await fetch("/api/editor/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ owner, f: fToken, code: f.content, initData })
       });
-    });
+      const d = await r.json();
+      if (d.ok) {
+        if (manual) { toast("تم الحفظ ✅", "ok"); haptic("success"); }
+      } else {
+        if (manual) toast(d.error || "خطأ في الحفظ", "err");
+      }
+    } catch (e) {
+      if (manual) toast("تعذر الاتصال بالخادم · تم الحفظ محلياً", "warn");
+    } finally {
+      state.saving = false;
+    }
+  } else {
+    if (manual) { toast("تم الحفظ ✅", "ok"); haptic("success"); }
   }
-
-  return cmds;
 }
 
-function openCommandCenter() {
-  closeAllDrawers();
-  $("#overlay").classList.add("show");
-  $("#cmdCenter").classList.add("show");
-  const inp = $("#cmdInput");
-  inp.value = "";
-  cmdSelIndex = 0;
-  renderCommandList("");
-  setTimeout(() => inp.focus(), 60);
-  haptic("light");
+function autoSaveCurrent() {
+  if (!state.active) return;
+  const f = state.files[state.active];
+  if (!f || !f.dirty) return;
+  saveCurrentFile(false);
 }
 
-function renderCommandList(filter) {
-  const list = $("#cmdList");
-  list.innerHTML = "";
-  const q = filter.trim().toLowerCase();
-  const all = getCommands();
-  cmdFiltered = [];
+$("#saveBtn").onclick = () => saveCurrentFile(true);
 
-  let currentGroup = null;
-  all.forEach(item => {
-    if (item.group) {
-      currentGroup = item.group;
-      return;
-    }
-    if (q && !item.text.toLowerCase().includes(q) && !(item.key && item.key.toLowerCase().includes(q))) return;
-    if (currentGroup && !q) {
-      const g = document.createElement("div");
-      g.className = "cmdGroup";
-      g.textContent = currentGroup;
-      list.appendChild(g);
-      currentGroup = null;
-    }
-    const idx = cmdFiltered.length;
-    cmdFiltered.push(item);
-    const el = document.createElement("div");
-    el.className = "cmdItem" + (idx === cmdSelIndex ? " sel" : "");
-    el.innerHTML = `<span class="num">${idx + 1}</span><span>${item.ico}</span><span style="flex:1">${escapeHtml(item.text)}</span>${item.key ? `<span class="key">${item.key}</span>` : ""}`;
-    el.onclick = () => {
-      haptic("light");
-      closeAllDrawers();
-      item.fn();
-    };
-    list.appendChild(el);
+function openHistoryModal() {
+  if (!state.active) return;
+  const path = state.active;
+  const list = state.history[path] || [];
+  openModal({
+    title: `🕒 سجل التعديلات (${state.files[path].name})`,
+    html: list.length ? list.map((h, i) => `
+      <div style="padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:12px;font-weight:700">${new Date(h.time).toLocaleTimeString()}</div>
+          <div class="mono" style="font-size:10px;color:var(--muted)">${h.content.length} حرف</div>
+        </div>
+        <button class="btn-sm acc" onclick="restoreHistoryVersion('${escapeHtml(path)}',${i})">استعادة</button>
+      </div>
+    `).join("") : '<div class="outlineEmpty">لا توجد نسخ محفوظة بعد</div>',
+    actions: [{ text: "إغلاق" }]
   });
-
-  if (!cmdFiltered.length) {
-    list.innerHTML = '<div class="cmdEmpty">لا توجد أوامر مطابقة</div>';
-  }
 }
 
-$("#moreBtn").onclick = openCommandCenter;
-$("#cmdInput").oninput = () => { cmdSelIndex = 0; renderCommandList($("#cmdInput").value); };
-$("#cmdInput").onkeydown = e => {
-  if (e.key === "ArrowDown") {
-    e.preventDefault();
-    if (cmdFiltered.length) {
-      cmdSelIndex = (cmdSelIndex + 1) % cmdFiltered.length;
-      renderCommandList($("#cmdInput").value);
-      $("#cmdList").querySelector(".sel")?.scrollIntoView({ block: "nearest" });
+window.restoreHistoryVersion = function (path, idx) {
+  const list = state.history[path] || [];
+  const item = list[idx];
+  if (!item || !state.files[path]) return;
+  state.files[path].content = item.content;
+  state.files[path].dirty = item.content !== state.files[path].savedContent;
+  if (models[path]) models[path].setValue(item.content);
+  closeModal();
+  renderTabs();
+  updateTopbar();
+  saveWorkspaceLocal();
+  toast("تمت الاستعادة", "ok");
+};
+
+$("#importBtn").onclick = () => $("#fileImporter").click();
+$("#fileImporter").onchange = async e => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (!files.length) return;
+  let imported = 0;
+
+  for (const file of files) {
+    if (file.name.toLowerCase().endsWith(".zip") && window.JSZip) {
+      try {
+        const zip = await JSZip.loadAsync(file);
+        for (const [entryName, entry] of Object.entries(zip.files)) {
+          if (entry.dir) {
+            const p = entryName.replace(/\/$/, "");
+            if (p) { state.folders.add(p); state.expanded.add(p); }
+            continue;
+          }
+          const content = await entry.async("string");
+          const parts = entryName.split("/");
+          const fname = parts.pop();
+          let acc = "";
+          parts.forEach(p => { acc = acc ? acc + "/" + p : p; state.folders.add(acc); state.expanded.add(acc); });
+          state.files[entryName] = { name: fname, content, savedContent: content, dirty: false };
+          imported++;
+        }
+      } catch (err) { toast("خطأ في فك ZIP", "err"); }
+    } else {
+      const content = await file.text();
+      state.files[file.name] = { name: file.name, content, savedContent: content, dirty: false };
+      imported++;
     }
-  } else if (e.key === "ArrowUp") {
-    e.preventDefault();
-    if (cmdFiltered.length) {
-      cmdSelIndex = (cmdSelIndex - 1 + cmdFiltered.length) % cmdFiltered.length;
-      renderCommandList($("#cmdInput").value);
-      $("#cmdList").querySelector(".sel")?.scrollIntoView({ block: "nearest" });
-    }
-  } else if (e.key === "Enter") {
-    e.preventDefault();
-    if (cmdFiltered[cmdSelIndex]) {
-      const item = cmdFiltered[cmdSelIndex];
-      closeAllDrawers();
-      item.fn();
-    }
-  } else if (e.key === "Escape") {
-    closeAllDrawers();
+  }
+
+  if (imported) {
+    syncEditorFilesToBoundServer();
+    renderTree();
+    saveWorkspaceLocal();
+    toast(`تم استيراد ${imported} ملف`, "ok");
+    haptic("success");
   }
 };
 
-function openThemePicker() {
-  const items = Object.entries(THEMES).map(([k, t]) => ({
-    ico: settings.theme === k ? "✅" : "🎨",
-    text: t.name,
-    onClick: () => { applyTheme(k); toast(`السمة: ${t.name}`, "ok"); }
-  }));
-  openSheet("🎨 اختر سمة المحرر", items);
-}
+$("#exportBtn").onclick = async () => {
+  if (!window.JSZip) { toast("مكتبة ZIP غير متوفرة", "err"); return; }
+  toast("جاري تجهيز الأرشيف...");
+  const zip = new JSZip();
+  Object.entries(state.files).forEach(([path, file]) => {
+    zip.file(path, file.content);
+  });
+  const blob = await zip.generateAsync({ type: "blob" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `nexus-project-${Date.now()}.zip`;
+  a.click();
+  toast("تم تصدير ZIP بنجاح ✅", "ok");
+  haptic("success");
+};
+
+$("#newFileBtn").onclick = () => createFile("");
+$("#newFolderBtn").onclick = () => createFolder("");
 
 function openSettingsModal() {
   openModal({
-    title: "⚙️ إعدادات المحرر",
+    title: "⚙️ الإعدادات المتقدمة",
     html: `
       <div class="row">
         <label class="label">السمة (Theme)</label>
         <select class="select" id="s_theme">
-          ${Object.entries(THEMES).map(([k, t]) => `<option value="${k}" ${settings.theme === k ? "selected" : ""}>${t.name}</option>`).join("")}
+          ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${settings.theme === k ? "selected" : ""}>${v.name}</option>`).join("")}
         </select>
       </div>
       <div class="row">
-        <label class="label">حجم الخط: <b id="s_fs_val">${settings.fontSize}px</b></label>
-        <input type="range" id="s_fs" min="10" max="24" step="0.5" value="${settings.fontSize}" style="width:100%;accent-color:var(--accent)">
+        <label class="label">حجم الخط: <span id="s_fs_val">${settings.fontSize}</span> px</label>
+        <input type="range" min="11" max="24" step="0.5" value="${settings.fontSize}" id="s_fs" style="width:100%" oninput="$('#s_fs_val').textContent=this.value">
       </div>
       <div class="row">
         <label class="label">حجم المسافة البادئة (Tab Size)</label>
@@ -4248,34 +4457,42 @@ function openSettingsModal() {
           <option value="8" ${settings.tabSize === 8 ? "selected" : ""}>8 مسافات</option>
         </select>
       </div>
-      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
-        <span>التفاف الأسطر (Word Wrap)</span>
-        <input type="checkbox" id="s_wrap" ${settings.wordWrap === "on" ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)">
+      <div class="row">
+        <label class="label">التفاف الأسطر (Word Wrap)</label>
+        <select class="select" id="s_wrap">
+          <option value="on" ${settings.wordWrap === "on" ? "selected" : ""}>مفعل</option>
+          <option value="off" ${settings.wordWrap === "off" ? "selected" : ""}>معطل</option>
+        </select>
       </div>
-      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
-        <span>الخريطة المصغرة (Minimap)</span>
-        <input type="checkbox" id="s_mini" ${settings.minimap ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)">
+      <div class="row">
+        <label class="label">أرقام الأسطر</label>
+        <select class="select" id="s_ln">
+          <option value="on" ${settings.lineNumbers === "on" ? "selected" : ""}>عادي</option>
+          <option value="relative" ${settings.lineNumbers === "relative" ? "selected" : ""}>نسبي (Relative)</option>
+          <option value="off" ${settings.lineNumbers === "off" ? "selected" : ""}>مخفي</option>
+        </select>
       </div>
-      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
-        <span>أرقام الأسطر</span>
-        <input type="checkbox" id="s_ln" ${settings.lineNumbers === "on" ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)">
+      <div class="row" style="display:flex;align-items:center;justify-content:space-between">
+        <label class="label" style="margin:0">الخريطة المصغرة (Minimap)</label>
+        <input type="checkbox" id="s_mini" ${settings.minimap ? "checked" : ""}>
       </div>
-      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
-        <span>الحفظ التلقائي (Auto Save)</span>
-        <input type="checkbox" id="s_auto" ${settings.autoSave ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)">
+      <div class="row" style="display:flex;align-items:center;justify-content:space-between">
+        <label class="label" style="margin:0">الحفظ التلقائي (Auto Save)</label>
+        <input type="checkbox" id="s_as" ${settings.autoSave ? "checked" : ""}>
       </div>
     `,
     actions: [
-      { text: "إغلاق" },
+      { text: "إلغاء" },
       {
-        text: "حفظ الإعدادات", cls: "ok", onClick: c => {
+        text: "تطبيق", cls: "ok", onClick: c => {
+          settings.theme = $("#s_theme").value;
           settings.fontSize = parseFloat($("#s_fs").value);
           settings.tabSize = parseInt($("#s_tab").value, 10);
-          settings.wordWrap = $("#s_wrap").checked ? "on" : "off";
+          settings.wordWrap = $("#s_wrap").value;
+          settings.lineNumbers = $("#s_ln").value;
           settings.minimap = $("#s_mini").checked;
-          settings.lineNumbers = $("#s_ln").checked ? "on" : "off";
-          settings.autoSave = $("#s_auto").checked;
-          applyTheme($("#s_theme").value);
+          settings.autoSave = $("#s_as").checked;
+          applyTheme(settings.theme);
           applyEditorSettings();
           c();
           toast("تم حفظ الإعدادات", "ok");
@@ -4283,308 +4500,183 @@ function openSettingsModal() {
       }
     ]
   });
-  $("#s_fs").oninput = e => { $("#s_fs_val").textContent = e.target.value + "px"; };
 }
 
-function openHistory() {
+function showStatsModal() {
+  const fileCount = Object.keys(state.files).length;
   const f = state.active ? state.files[state.active] : null;
-  if (!f) { toast("لا يوجد ملف مفتوح", "warn"); return; }
-  const list = state.history[state.active] || [];
-  if (!list.length) {
-    openModal({
-      title: "🕒 سجل النسخ",
-      html: '<p style="margin:0;color:var(--muted)">لا توجد نسخ محفوظة سابقة لهذا الملف بعد. يتم حفظ نسخة تلقائياً عند كل حفظ.</p>',
-      actions: [{ text: "حسناً" }]
+  const lines = f ? f.content.split("\n").length : 0;
+  const chars = f ? f.content.length : 0;
+  const words = f ? (f.content.trim().match(/\S+/g) || []).length : 0;
+  openModal({
+    title: "📊 إحصائيات المشروع والملف",
+    html: `
+      <div style="line-height:2;font-size:13px">
+        <div>📁 عدد ملفات المشروع: <b>${fileCount}</b></div>
+        <div>📂 عدد المجلدات: <b>${state.folders.size}</b></div>
+        ${f ? `
+          <hr style="border:0;border-top:1px solid var(--border);margin:8px 0">
+          <div>📄 الملف الحالي: <span class="mono"><b>${escapeHtml(f.name)}</b></span></div>
+          <div>📏 الأسطر: <b>${lines}</b> · الكلمات: <b>${words}</b> · الأحرف: <b>${chars}</b></div>
+        ` : ""}
+      </div>
+    `,
+    actions: [{ text: "حسناً", cls: "ok" }]
+  });
+}
+
+function showShortcutsModal() {
+  openModal({
+    title: "⌨️ اختصارات لوحة المفاتيح",
+    html: `
+      <div style="font-size:12px;line-height:2.1">
+        <div><span class="mono"><b>Ctrl/Cmd + S</b></span> — حفظ الملف</div>
+        <div><span class="mono"><b>Ctrl/Cmd + F</b></span> — بحث واستبدال</div>
+        <div><span class="mono"><b>Ctrl/Cmd + B</b></span> — المستكشف</div>
+        <div><span class="mono"><b>Ctrl/Cmd + Shift + P</b></span> — مركز الأوامر</div>
+      </div>
+    `,
+    actions: [{ text: "إغلاق", cls: "ok" }]
+  });
+}
+
+const COMMANDS = [
+  { group: "ملف", ico: "💾", title: "حفظ الملف الحالي", key: "Ctrl+S", run: () => saveCurrentFile(true) },
+  { group: "ملف", ico: "📄", title: "ملف جديد", run: () => createFile("") },
+  { group: "ملف", ico: "📂", title: "مجلد جديد", run: () => createFolder("") },
+  { group: "ملف", ico: "📥", title: "استيراد ملفات أو ZIP", run: () => $("#importBtn").click() },
+  { group: "ملف", ico: "📦", title: "تصدير المشروع كـ ZIP", run: () => $("#exportBtn").click() },
+  { group: "ملف", ico: "🕒", title: "سجل التعديلات", run: openHistoryModal },
+  { group: "تنقل وبحث", ico: "🔍", title: "بحث واستبدال في الملف", key: "Ctrl+F", run: openFindBar },
+  { group: "تنقل وبحث", ico: "🔎", title: "بحث في جميع الملفات", run: openGlobalSearch },
+  { group: "تنقل وبحث", ico: "🎯", title: "الانتقال إلى سطر", run: () => $("#statPos").click() },
+  { group: "تنقل وبحث", ico: "📁", title: "فتح المستكشف", key: "Ctrl+B", run: () => openDrawer("#explorer") },
+  { group: "تنقل وبحث", ico: "🧭", title: "بنية الكود (Outline)", run: () => { updateOutline(); openDrawer("#outline"); } },
+  { group: "محرر", ico: "✨", title: "تنسيق الكود تلقائياً", run: () => editor && editor.getAction("editor.action.formatDocument").run() },
+  { group: "محرر", ico: "💬", title: "تعليق / إلغاء تعليق الأسطر", run: () => editor && editor.getAction("editor.action.commentLine").run() },
+  { group: "نظام", ico: "⚙️", title: "الإعدادات", run: openSettingsModal },
+  { group: "نظام", ico: "📊", title: "إحصائيات المشروع", run: showStatsModal },
+  { group: "نظام", ico: "⌨️", title: "اختصارات لوحة المفاتيح", run: showShortcutsModal },
+  { group: "نظام", ico: "🏠", title: "العودة للوحة التحكم", run: () => $("#backToPortalBtn").click() }
+];
+
+let cmdSel = 0;
+let cmdFiltered = [];
+
+function openCmdCenter() {
+  closeAllDrawers();
+  $("#overlay").classList.add("show");
+  $("#cmdCenter").classList.add("show");
+  const inp = $("#cmdInput");
+  inp.value = "";
+  renderCmdList("");
+  setTimeout(() => inp.focus(), 60);
+  haptic("light");
+}
+
+function renderCmdList(q) {
+  const box = $("#cmdList");
+  box.innerHTML = "";
+  const ql = q.trim().toLowerCase();
+  cmdFiltered = [];
+
+  if (!ql) {
+    let lastG = "";
+    COMMANDS.forEach(c => {
+      if (c.group !== lastG) {
+        lastG = c.group;
+        const g = document.createElement("div");
+        g.className = "cmdGroup";
+        g.textContent = c.group;
+        box.appendChild(g);
+      }
+      cmdFiltered.push(c);
     });
+  } else {
+    COMMANDS.forEach(c => {
+      if (c.title.toLowerCase().includes(ql) || c.group.toLowerCase().includes(ql)) cmdFiltered.push(c);
+    });
+    Object.keys(state.files).forEach(path => {
+      if (path.toLowerCase().includes(ql)) {
+        cmdFiltered.push({ ico: "📄", title: `فتح: ${path}`, key: "FILE", run: () => openFile(path) });
+      }
+    });
+  }
+
+  if (!cmdFiltered.length) {
+    box.innerHTML = '<div class="cmdEmpty">لا توجد نتائج مطابقة</div>';
     return;
   }
-  openSheet(`🕒 نسخ: ${f.name}`, list.map((item, i) => ({
-    ico: "📌",
-    text: `نسخة #${list.length - i} — ${new Date(item.time).toLocaleTimeString("ar-EG")} (${item.content.length} حرف)`,
-    onClick: () => {
-      if (models[state.active]) models[state.active].setValue(item.content);
-      toast("تم استرجاع النسخة", "ok");
-    }
-  })));
+
+  cmdSel = 0;
+  cmdFiltered.slice(0, 35).forEach((c, idx) => {
+    const item = document.createElement("div");
+    item.className = "cmdItem" + (idx === 0 ? " sel" : "");
+    item.innerHTML = `<span class="num">${idx + 1}</span><span>${c.ico}</span><span style="flex:1">${escapeHtml(c.title)}</span>${c.key ? `<span class="key">${escapeHtml(c.key)}</span>` : ""}`;
+    item.onclick = () => {
+      closeAllDrawers();
+      c.run();
+    };
+    box.appendChild(item);
+  });
 }
 
-function formatCode() {
-  if (!editor) return;
-  const action = editor.getAction("editor.action.formatDocument");
-  if (action && action.isSupported()) {
-    action.run().then(() => toast("تم تنسيق الكود ✨", "ok")).catch(() => formatSimple());
-  } else {
-    formatSimple();
+$("#cmdInput").oninput = e => renderCmdList(e.target.value);
+$("#cmdInput").onkeydown = e => {
+  const items = $$("#cmdList .cmdItem");
+  if (!items.length) return;
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    items[cmdSel]?.classList.remove("sel");
+    cmdSel = (cmdSel + 1) % items.length;
+    items[cmdSel]?.classList.add("sel");
+    items[cmdSel]?.scrollIntoView({ block: "nearest" });
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    items[cmdSel]?.classList.remove("sel");
+    cmdSel = (cmdSel - 1 + items.length) % items.length;
+    items[cmdSel]?.classList.add("sel");
+    items[cmdSel]?.scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    items[cmdSel]?.click();
+  } else if (e.key === "Escape") {
+    closeAllDrawers();
   }
-}
-
-function formatSimple() {
-  const m = editor?.getModel();
-  if (!m) return;
-  const f = state.active ? state.files[state.active] : null;
-  if (f && getLang(f.name) === "json") {
-    try {
-      m.setValue(JSON.stringify(JSON.parse(m.getValue()), null, settings.tabSize));
-      toast("تم تنسيق JSON ✨", "ok");
-      return;
-    } catch (e) {
-      toast("خطأ في صيغة JSON", "err");
-      return;
-    }
-  }
-  const lines = m.getValue().split("\n").map(l => l.replace(/\s+$/, ""));
-  m.setValue(lines.join("\n"));
-  toast("تم تنظيف المسافات الزائدة ✨", "ok");
-}
-
-function copyCode() {
-  const f = state.active ? state.files[state.active] : null;
-  if (!f) return;
-  navigator.clipboard?.writeText(f.content)
-    .then(() => { toast("تم نسخ الكود", "ok"); haptic("success"); })
-    .catch(() => toast("تعذر النسخ", "err"));
-}
-
-function download() {
-  if (state.active) downloadSingleFile(state.active);
-}
-
-$("#newFileBtn").onclick = () => createFile("");
-$("#newFolderBtn").onclick = () => createFolder("");
-$("#importBtn").onclick = () => $("#fileImporter").click();
-$("#exportBtn").onclick = () => exportZip();
-
-$("#fileImporter").onchange = async e => {
-  const list = [...(e.target.files || [])];
-  e.target.value = "";
-  if (!list.length) return;
-  await importFiles(list);
 };
 
-async function importFiles(fileList) {
-  let importedCount = 0;
-  let lastPath = null;
-  for (const file of fileList) {
-    if (file.name.toLowerCase().endsWith(".zip") && window.JSZip) {
-      try {
-        const zip = await JSZip.loadAsync(file);
-        const entries = Object.values(zip.files);
-        for (const entry of entries) {
-          if (entry.dir) continue;
-          const cleanPath = entry.name.replace(/^\/+/, "");
-          if (!cleanPath || cleanPath.includes("..") || cleanPath.startsWith("__MACOSX")) continue;
-          const text = await entry.async("string");
-          const parts = cleanPath.split("/");
-          const fname = parts.pop();
-          let acc = "";
-          parts.forEach(p => { acc = acc ? acc + "/" + p : p; state.folders.add(acc); state.expanded.add(acc); });
-          state.files[cleanPath] = { name: fname, content: text, savedContent: text, dirty: false };
-          lastPath = cleanPath;
-          importedCount++;
-        }
-      } catch (err) {
-        toast("فشل فك ضغط ZIP", "err");
-      }
-    } else {
-      const text = await file.text();
-      const rel = (file.webkitRelativePath || file.name).replace(/^\/+/, "");
-      const parts = rel.split("/");
-      const fname = parts.pop();
-      let acc = "";
-      parts.forEach(p => { acc = acc ? acc + "/" + p : p; state.folders.add(acc); state.expanded.add(acc); });
-      state.files[rel] = { name: fname, content: text, savedContent: text, dirty: false };
-      lastPath = rel;
-      importedCount++;
-    }
-  }
-  if (importedCount > 0) {
-    syncEditorFilesToBoundServer();
-    renderTree();
-    if (lastPath) openFile(lastPath);
-    saveWorkspaceLocal();
-    toast(`تم استيراد ${importedCount} ملف`, "ok");
-    haptic("success");
-  }
-}
-
-async function exportZip() {
-  if (!window.JSZip) { toast("مكتبة ZIP غير متوفرة", "err"); return; }
-  const entries = Object.entries(state.files);
-  if (!entries.length) { toast("لا توجد ملفات للتصدير", "warn"); return; }
-  const zip = new JSZip();
-  entries.forEach(([path, file]) => zip.file(path, file.content));
-  const blob = await zip.generateAsync({ type: "blob" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `nexus-project-${Date.now()}.zip`;
-  a.click();
-  toast("تم تصدير المشروع كـ ZIP 📦", "ok");
-  haptic("success");
-}
-
-function syncEditorFilesToBoundServer() {
-  if (!boundServerIdForEditor) return;
-  const srv = platform.servers.find(s => s.id === boundServerIdForEditor);
-  if (!srv) return;
-  const nextFiles = {};
-  Object.entries(state.files).forEach(([p, f]) => {
-    nextFiles[p] = f.content;
-  });
-  srv.files = nextFiles;
-  savePlatform();
-}
-
-async function autoSaveCurrent() {
-  const path = state.active;
-  if (!path || !state.files[path] || !state.files[path].dirty) return;
-  recordHistory(path);
-  state.files[path].savedContent = state.files[path].content;
-  state.files[path].dirty = false;
-  syncEditorFilesToBoundServer();
-  renderTabs();
-  renderTree();
-  updateTopbar();
-  saveWorkspaceLocal();
-}
-
-async function saveCurrent() {
-  const path = state.active;
-  if (!path || !state.files[path]) return;
-  if (state.saving) return;
-  const file = state.files[path];
-  recordHistory(path);
-
-  if (state.online && path === state.mainFile) {
-    state.saving = true;
-    const btn = $("#saveBtn");
-    btn.textContent = "⏳";
-    try {
-      const r = await fetch("/api/editor/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ owner, f: fToken, code: file.content, initData })
-      });
-      const d = await r.json();
-      if (!r.ok || !d.ok) {
-        toast("❌ " + (d.error || "فشل الحفظ"), "err");
-        haptic("error");
-      } else {
-        file.savedContent = file.content;
-        file.dirty = false;
-        syncEditorFilesToBoundServer();
-        renderTabs();
-        renderTree();
-        updateTopbar();
-        saveWorkspaceLocal();
-        toast("✅ تم الحفظ والإرسال للشات!", "ok");
-        haptic("success");
-        if (tg) setTimeout(() => tg.close(), 1100);
-      }
-    } catch (e) {
-      toast("❌ تعذر الاتصال بالخادم", "err");
-      haptic("error");
-    } finally {
-      state.saving = false;
-      btn.textContent = "💾";
-    }
-    return;
-  }
-
-  file.savedContent = file.content;
-  file.dirty = false;
-  syncEditorFilesToBoundServer();
-  renderTabs();
-  renderTree();
-  updateTopbar();
-  saveWorkspaceLocal();
-  toast(`✅ تم حفظ ${file.name}`, "ok");
-  haptic("success");
-}
-
-async function submitForReview() {
-  if (!state.online) {
-    await saveCurrent();
-    toast("تم الحفظ في السيرفر ومحلياً ✅", "ok");
-    return;
-  }
-  const targetPath = state.mainFile || state.active;
-  if (!targetPath || !state.files[targetPath]) return;
-  state.active = targetPath;
-  await saveCurrent();
-}
-
-$("#saveBtn").onclick = saveCurrent;
+$("#moreBtn").onclick = () => {
+  openSheet("القائمة الرئيسية", [
+    { ico: "⚡", text: "مركز الأوامر (Command Center)", onClick: openCmdCenter },
+    { ico: "💾", text: "حفظ الملف الحالي", onClick: () => saveCurrentFile(true) },
+    { ico: "🔎", text: "بحث في جميع الملفات", onClick: openGlobalSearch },
+    { ico: "🕒", text: "سجل التعديلات", onClick: openHistoryModal },
+    { sep: true },
+    { ico: "📄", text: "ملف جديد", onClick: () => createFile("") },
+    { ico: "📂", text: "مجلد جديد", onClick: () => createFolder("") },
+    { ico: "📦", text: "تصدير ZIP", onClick: () => $("#exportBtn").click() },
+    { sep: true },
+    { ico: "⚙️", text: "الإعدادات", onClick: openSettingsModal },
+    { ico: "📊", text: "إحصائيات المشروع", onClick: showStatsModal },
+    { ico: "⌨️", text: "الاختصارات", onClick: showShortcutsModal },
+    { ico: "🏠", text: "العودة للوحة التحكم", onClick: () => $("#backToPortalBtn").click() }
+  ]);
+};
 
 window.addEventListener("keydown", e => {
-  if (!$("#viewEditor").classList.contains("active")) return;
-  const ctrl = e.ctrlKey || e.metaKey;
-  if (ctrl && e.key.toLowerCase() === "s") { e.preventDefault(); saveCurrent(); }
-  else if (ctrl && e.key.toLowerCase() === "b") { e.preventDefault(); openDrawer("#explorer"); }
-  else if (ctrl && e.shiftKey && e.key.toLowerCase() === "p") { e.preventDefault(); openCommandCenter(); }
-  else if (ctrl && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); openGlobalSearch(); }
-  else if (ctrl && e.key.toLowerCase() === "f") { e.preventDefault(); openFindBar(); }
-  else if (ctrl && e.key.toLowerCase() === "n") { e.preventDefault(); createFile(""); }
-  else if (ctrl && e.key.toLowerCase() === "g") { e.preventDefault(); $("#statPos").click(); }
-});
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.shiftKey && e.key.toLowerCase() === "p") { e.preventDefault(); openCmdCenter(); }
+  else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); saveCurrentFile(true); }
+  else if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); openFindBar(); }
+  else if (mod && e.key.toLowerCase() === "b") { e.preventDefault(); openDrawer("#explorer"); }
+  else if (e.key === "Escape") {
+    if ($("#findBar").classList.contains("show")) closeFindBar();
+    else closeAllDrawers();
+  }
+}, true);
 
-window.addEventListener("dragover", e => e.preventDefault());
-window.addEventListener("drop", async e => {
-  e.preventDefault();
-  if (!$("#viewEditor").classList.contains("active")) return;
-  const files = [...(e.dataTransfer?.files || [])];
-  if (files.length) await importFiles(files);
-});
-
-function defineMonacoThemes() {
-  monaco.editor.defineTheme("nexus-obsidian", {
-    base: "vs-dark",
-    inherit: true,
-    rules: [],
-    colors: { "editor.background": "#090909", "editorLineNumber.foreground": "#555" }
-  });
-  monaco.editor.defineTheme("nexus-midnight", {
-    base: "vs-dark",
-    inherit: true,
-    rules: [],
-    colors: { "editor.background": "#0b1020", "editorLineNumber.foreground": "#4d6099" }
-  });
-  monaco.editor.defineTheme("nexus-emerald", {
-    base: "vs-dark",
-    inherit: true,
-    rules: [],
-    colors: { "editor.background": "#060e0a", "editorLineNumber.foreground": "#3f6e56" }
-  });
-  monaco.editor.defineTheme("nexus-dracula", {
-    base: "vs-dark",
-    inherit: true,
-    rules: [],
-    colors: { "editor.background": "#191a21", "editorLineNumber.foreground": "#6272a4" }
-  });
-  monaco.editor.defineTheme("nexus-amber", {
-    base: "vs-dark",
-    inherit: true,
-    rules: [],
-    colors: { "editor.background": "#0d0a06", "editorLineNumber.foreground": "#6e563b" }
-  });
-}
-
-function setLoaderProgress(pct) {
-  const bar = $("#loaderBar");
-  const txt = $("#loaderPct");
-  if (bar) bar.style.width = pct + "%";
-  if (txt) txt.textContent = pct + "%";
-}
-
-function hideLoader() {
-  setLoaderProgress(100);
-  setTimeout(() => {
-    const ld = $("#loader");
-    if (ld) ld.classList.add("hidden");
-  }, 220);
-}
-
-async function initWorkspaceData() {
-  if (state.online) {
+async function loadInitialWorkspace() {
+  if (state.online && owner && fToken) {
     try {
       const r = await fetch("/api/editor/load", {
         method: "POST",
@@ -4592,96 +4684,168 @@ async function initWorkspaceData() {
         body: JSON.stringify({ owner, f: fToken, initData })
       });
       const d = await r.json();
-      if (r.ok && d.ok) {
+      if (d.ok && d.code !== undefined) {
         const path = d.path || d.name || "main.py";
-        const name = d.name || path.split("/").pop();
-        loadWorkspaceLocal();
-        state.files[path] = {
-          name,
-          content: d.code || "",
-          savedContent: d.code || "",
-          dirty: false
-        };
+        const name = path.split("/").pop();
+        state.files[path] = { name, content: d.code, savedContent: d.code, dirty: false };
         state.mainFile = path;
         openFile(path);
         return;
-      } else {
-        toast(d.error || "تعذر تحميل الملف من الخادم", "err");
       }
     } catch (e) {
-      toast("وضع عدم الاتصال", "warn");
+      if (loadWorkspaceLocal()) {
+        openFile(state.active || Object.keys(state.files)[0]);
+        toast("تم التحميل من التخزين المحلي", "warn");
+        return;
+      }
     }
   }
 
-  if (loadWorkspaceLocal() && Object.keys(state.files).length) {
-    const first = state.active && state.files[state.active] ? state.active : Object.keys(state.files)[0];
-    openFile(first);
+  if (loadWorkspaceLocal()) {
+    openFile(state.active || Object.keys(state.files)[0]);
     return;
   }
 
-  const starter = `# NEXUS VPS Cloud Editor\n# اكتب الكود الخاص بك هنا واضغط 💾 للحفظ\n\ndef main():\n    print("Hello from NEXUS VPS!")\n\nif __name__ == "__main__":\n    main()\n`;
-  state.files["main.py"] = {
-    name: "main.py",
-    content: starter,
-    savedContent: starter,
-    dirty: false
+  const demo = {
+    "main.py": "# NEXUS VPS — مشروع بايثون جاهز\nimport time\n\ndef main():\n    print('مرحباً بك في NEXUS VPS!')\n    while True:\n        time.sleep(60)\n\nif __name__ == '__main__':\n    main()\n",
+    "config/settings.json": '{\n  "app_name": "NEXUS Bot",\n  "version": "2.0.0",\n  "debug": false\n}\n',
+    "README.md": "# NEXUS VPS Workspace\n\nمحرر أكواد متكامل داخل المنصة.\n"
   };
+
+  Object.entries(demo).forEach(([path, content]) => {
+    const parts = path.split("/");
+    const name = parts.pop();
+    let acc = "";
+    parts.forEach(p => { acc = acc ? acc + "/" + p : p; state.folders.add(acc); state.expanded.add(acc); });
+    state.files[path] = { name, content, savedContent: content, dirty: false };
+  });
+
   state.mainFile = "main.py";
   openFile("main.py");
 }
 
-function bootApp() {
-  setLoaderProgress(35);
-  applyTheme(settings.theme);
-
-  // تحديد الشاشة الافتتاحية: إن كان المستخدم مسجلاً يدخل للمنصة، وإلا يبدأ بإنشاء حساب (أولاً) ثم تسجيل الدخول (ثانياً)
-  if (platform.currentUser && platform.users[platform.currentUser] && !platform.users[platform.currentUser].banned) {
-    enterPortal();
-  } else {
-    showPageScreen("#viewRegister");
-  }
-
-  if (!window.require) {
-    hideLoader();
-    return;
-  }
-
-  window.require.config({
-    paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs" }
+function initMonaco() {
+  require.config({
+    paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs" },
+    "vs/nls": { availableLanguages: {} }
   });
 
-  window.require(["vs/editor/editor.main"], async () => {
-    setLoaderProgress(75);
-    defineMonacoThemes();
+  require(["vs/editor/editor.main"], function () {
+    monaco.editor.defineTheme("nexus-obsidian", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "comment", foreground: "6b7280", fontStyle: "italic" },
+        { token: "keyword", foreground: "ff4d5a", fontStyle: "bold" },
+        { token: "string", foreground: "4ade80" },
+        { token: "number", foreground: "facc15" },
+        { token: "function", foreground: "38bdf8" }
+      ],
+      colors: {
+        "editor.background": "#090909",
+        "editor.foreground": "#eeeeee",
+        "editorLineNumber.foreground": "#525252",
+        "editorLineNumber.activeForeground": "#ff4d5a",
+        "editor.selectionBackground": "#e6394638",
+        "editor.lineHighlightBackground": "#161616",
+        "editorCursor.foreground": "#ff4d5a"
+      }
+    });
+
+    monaco.editor.defineTheme("nexus-midnight", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [],
+      colors: { "editor.background": "#0b1020", "editor.foreground": "#e6ecff" }
+    });
+
+    monaco.editor.defineTheme("nexus-emerald", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [],
+      colors: { "editor.background": "#060e0a", "editor.foreground": "#e4f7ec" }
+    });
+
+    monaco.editor.defineTheme("nexus-dracula", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [],
+      colors: { "editor.background": "#191a21", "editor.foreground": "#f8f8f2" }
+    });
+
+    monaco.editor.defineTheme("nexus-amber", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [],
+      colors: { "editor.background": "#0d0a06", "editor.foreground": "#f6ede2" }
+    });
 
     editor = monaco.editor.create($("#editor"), {
-      value: "",
-      language: "python",
-      theme: (THEMES[settings.theme] || THEMES.obsidian).monaco,
-      automaticLayout: true,
+      theme: THEMES[settings.theme]?.monaco || "nexus-obsidian",
       fontSize: settings.fontSize,
+      fontFamily: "'JetBrains Mono', ui-monospace, Consolas, monospace",
+      fontLigatures: settings.fontLigatures,
       wordWrap: settings.wordWrap,
       minimap: { enabled: settings.minimap },
       lineNumbers: settings.lineNumbers,
-      fontLigatures: settings.fontLigatures,
-      guides: { indentation: settings.bracketGuides, bracketPairs: settings.bracketGuides },
-      smoothScrolling: settings.smoothScrolling,
+      automaticLayout: true,
       scrollBeyondLastLine: false,
-      padding: { top: 10, bottom: 16 }
+      smoothScrolling: settings.smoothScrolling,
+      cursorBlinking: "smooth",
+      tabSize: settings.tabSize,
+      insertSpaces: settings.insertSpaces,
+      padding: { top: 8, bottom: 20 },
+      bracketPairColorization: { enabled: true },
+      guides: { indentation: settings.bracketGuides, bracketPairs: settings.bracketGuides },
+      suggestOnTriggerCharacters: true,
+      quickSuggestions: true,
+      parameterHints: { enabled: true },
+      folding: true,
+      renderWhitespace: "selection"
     });
 
     editor.onDidChangeCursorPosition(updateStatus);
     editor.onDidChangeCursorSelection(updateStatus);
+    editor.onDidFocusEditorWidget(() => {
+      if ($("#findBar").classList.contains("show")) closeFindBar();
+    });
 
-    await initWorkspaceData();
-    if (state.online) {
-      showPageScreen("#viewEditor");
-    }
-    hideLoader();
+    applyTheme(settings.theme);
+    applyEditorSettings();
+    loadInitialWorkspace();
   });
 }
 
-window.addEventListener("DOMContentLoaded", bootApp);
+/* ==================== Loader & Boot ==================== */
+(function runLoader() {
+  const bar = $("#loaderBar");
+  const pct = $("#loaderPct");
+  const loader = $("#loader");
+  let p = 0;
+
+  const timer = setInterval(() => {
+    p += Math.floor(8 + Math.random() * 14);
+    if (p >= 100) p = 100;
+    if (bar) bar.style.width = p + "%";
+    if (pct) pct.textContent = p + "%";
+    if (p >= 100) {
+      clearInterval(timer);
+      setTimeout(() => {
+        if (loader) loader.classList.add("hidden");
+        setTimeout(() => { if (loader) loader.remove(); }, 550);
+      }, 180);
+    }
+  }, 55);
+})();
+
+document.addEventListener("DOMContentLoaded", () => {
+  initMonaco();
+  if (platform.currentUser && platform.users[platform.currentUser]) {
+    enterPortal();
+  } else {
+    showPageScreen("#viewRegister");
+  }
+});
 </script>
 </body>
 </html>
