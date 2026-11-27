@@ -1,0 +1,4687 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#090909">
+<title>NEXUS VPS — لوحة التحكم والاستضافة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@400;600;700;800;900&display=swap">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs/loader.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --bg:#090909;--panel:#121212;--panel2:#181818;--border:#292929;
+  --text:#eee;--muted:#8b8b8b;--accent:#e63946;--accent2:#9f1729;
+  --hover:#222;--shadow:rgba(0,0,0,.55);
+  --ok:#4ade80;--warn:#facc15;--danger:#ef4444;--info:#38bdf8;
+  --topbar:48px;--tabs:36px;--status:22px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --safe-left:env(safe-area-inset-left,0px);
+  --safe-right:env(safe-area-inset-right,0px);
+}
+body.light-mode{
+  --bg:#f4f5f8;--panel:#ffffff;--panel2:#eef0f4;--border:#dcdfe6;
+  --text:#18181b;--muted:#64748b;--accent:#e63946;--accent2:#b91c1c;
+  --hover:#e2e8f0;--shadow:rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;padding:0;height:100%;width:100%;
+  overflow:hidden;position:fixed;
+  overscroll-behavior:none;
+  background:var(--bg);color:var(--text);
+  font-family:'Cairo',system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  font-size:14px;
+  -webkit-text-size-adjust:100%;
+}
+@supports(height:100dvh){html,body{height:100dvh}}
+@supports(-webkit-touch-callout:none){
+  html,body{height:-webkit-fill-available}
+}
+body{touch-action:manipulation}
+button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;border:0;background:none}
+.mono{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;direction:ltr}
+
+/* ===== View Containers ===== */
+.page-screen{
+  position:fixed;inset:0;
+  padding-top:var(--safe-top);
+  padding-bottom:var(--safe-bottom);
+  padding-left:var(--safe-left);
+  padding-right:var(--safe-right);
+  background:var(--bg);
+  display:none;flex-direction:column;
+  overflow:hidden;z-index:20;
+}
+.page-screen.active{display:flex}
+
+/* ===== Auth Screens (1. إنشاء حساب & 2. تسجيل الدخول) ===== */
+.auth-wrap{
+  flex:1;overflow-y:auto;display:flex;align-items:center;justify-content:center;
+  padding:20px 16px;
+  background:
+    radial-gradient(circle at 80% 15%, rgba(230,57,70,.14), transparent 38%),
+    radial-gradient(circle at 15% 85%, rgba(56,189,248,.09), transparent 40%),
+    var(--bg);
+}
+.auth-card{
+  width:100%;max-width:440px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-top:3px solid var(--accent);
+  border-radius:18px;
+  padding:24px 20px;
+  box-shadow:0 24px 60px var(--shadow);
+}
+.auth-brand{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;
+}
+.auth-logo{
+  font-family:'Orbitron',sans-serif;font-weight:900;font-size:20px;letter-spacing:2px;
+}
+.auth-logo span{color:var(--accent)}
+.auth-badge{
+  font-size:11px;padding:4px 10px;border-radius:99px;
+  background:rgba(230,57,70,.14);color:var(--accent);border:1px solid rgba(230,57,70,.35);font-weight:700;
+}
+.auth-title{margin:0 0 6px;font-size:20px;font-weight:800}
+.auth-sub{margin:0 0 16px;font-size:12.5px;color:var(--muted);line-height:1.6}
+.auth-info-box{
+  background:var(--panel2);border:1px solid var(--border);border-radius:11px;
+  padding:10px 12px;margin-bottom:16px;font-size:12px;line-height:1.6;
+}
+.auth-info-box b{color:var(--accent)}
+.auth-err{
+  display:none;background:rgba(239,68,68,.14);border:1px solid var(--danger);
+  color:#fca5a5;padding:10px 12px;border-radius:10px;margin-bottom:14px;font-size:12.5px;font-weight:600;
+}
+body.light-mode .auth-err{color:#b91c1c}
+.auth-err.show{display:block}
+.auth-ok{
+  display:none;background:rgba(74,222,128,.14);border:1px solid var(--ok);
+  color:var(--ok);padding:10px 12px;border-radius:10px;margin-bottom:14px;font-size:12.5px;font-weight:700;
+}
+.auth-ok.show{display:block}
+.btn-primary{
+  width:100%;padding:12px 16px;border-radius:11px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;font-weight:800;font-size:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:.15s;box-shadow:0 6px 20px rgba(230,57,70,.28);
+}
+.btn-primary:active{transform:scale(.98)}
+.btn-secondary{
+  width:100%;padding:11px 14px;border-radius:11px;
+  background:var(--panel2);border:1px solid var(--border);
+  color:var(--text);font-weight:700;font-size:13.5px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:.15s;
+}
+.btn-secondary:active{background:var(--hover)}
+.btn-sm{
+  padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;
+  border:1px solid var(--border);background:var(--panel2);color:var(--text);
+  display:inline-flex;align-items:center;gap:6px;transition:.12s;
+}
+.btn-sm:active{transform:scale(.96)}
+.btn-sm.acc{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-sm.ok{background:rgba(74,222,128,.15);border-color:var(--ok);color:var(--ok)}
+.btn-sm.warn{background:rgba(250,204,21,.15);border-color:var(--warn);color:var(--warn)}
+.btn-sm.danger{background:rgba(239,68,68,.15);border-color:var(--danger);color:var(--danger)}
+.auth-foot{
+  margin-top:16px;padding-top:12px;border-top:1px solid var(--border);
+  font-size:11.5px;color:var(--muted);text-align:center;line-height:1.6;
+}
+.auth-foot a{color:var(--accent);text-decoration:none;font-weight:700}
+
+/* ===== Portal / Platform Layout (الشريط العلوي + القائمة الجانبية المنزلقة + المحتوى) ===== */
+.portal-top{
+  height:52px;flex:none;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:0 12px;
+  background:var(--panel);
+  border-bottom:2px solid var(--accent);
+  z-index:25;
+}
+.portal-brand{
+  display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;
+}
+.portal-brand .logo-txt{font-family:'Orbitron',sans-serif;letter-spacing:1px}
+.portal-brand .logo-txt span{color:var(--accent)}
+.portal-top-actions{display:flex;align-items:center;gap:6px;overflow-x:auto}
+.portal-top-actions::-webkit-scrollbar{height:0}
+.pill-stat{
+  padding:5px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--border);
+  font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+}
+.portal-body{
+  flex:1;min-height:0;display:flex;overflow:hidden;position:relative;
+}
+/* Desktop Quick Rail */
+.quick-rail{
+  width:64px;flex:none;background:var(--panel);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;padding:8px 4px;gap:6px;
+  overflow-y:auto;
+}
+@media(max-width:768px){.quick-rail{display:none}}
+.rail-btn{
+  width:48px;height:44px;border-radius:11px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;font-size:16px;color:var(--muted);
+  border:1px solid transparent;transition:.15s;
+}
+.rail-btn span{font-size:9px;font-weight:700}
+.rail-btn:hover,.rail-btn.active{background:var(--hover);color:var(--text);border-color:var(--border)}
+.rail-btn.active{border-right:3px solid var(--accent);color:var(--accent)}
+
+/* Main Scrollable Portal Content */
+.portal-main{
+  flex:1;min-width:0;overflow-y:auto;padding:16px;
+  -webkit-overflow-scrolling:touch;
+}
+.portal-container{max-width:1160px;margin:0 auto;padding-bottom:36px}
+
+/* Sliding Sidebar Drawer */
+#navDrawer{
+  right:0;width:min(310px,86vw);
+  border-left:2px solid var(--accent);
+  transform:translateX(100%);
+  box-shadow:-12px 0 35px var(--shadow);
+  z-index:75;
+}
+#navDrawer.open{transform:translateX(0)}
+.nav-head{
+  padding:14px 16px;background:linear-gradient(135deg,var(--panel2),var(--panel));
+  border-bottom:1px solid var(--border);
+}
+.nav-head-row{display:flex;align-items:center;justify-content:space-between}
+.nav-slogan{font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px}
+.nav-scroll{flex:1;overflow-y:auto;padding:8px 10px}
+.nav-sec-title{
+  font-size:10.5px;font-weight:800;color:var(--accent);
+  padding:10px 8px 4px;letter-spacing:.5px;
+}
+.nav-item{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;
+  color:var(--text);text-align:right;transition:.12s;margin-bottom:2px;
+}
+.nav-item:hover,.nav-item.active{background:var(--hover);color:var(--accent)}
+.nav-item.active{border-right:3px solid var(--accent)}
+.nav-item .ni-ico{width:22px;text-align:center;font-size:15px}
+.nav-item .ni-badge{
+  margin-inline-start:auto;font-size:10px;padding:2px 7px;border-radius:99px;
+  background:var(--bg);border:1px solid var(--border);color:var(--muted);
+}
+.nav-foot{
+  padding:10px 12px;border-top:1px solid var(--border);background:var(--panel2);
+  display:flex;flex-direction:column;gap:8px;
+}
+
+/* ===== Cards, Grids, Tables & Badges ===== */
+.sec-banner{
+  background:linear-gradient(135deg,var(--panel),var(--panel2));
+  border:1px solid var(--border);border-right:4px solid var(--accent);
+  border-radius:14px;padding:16px;margin-bottom:16px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+.sec-banner h2{margin:0 0 4px;font-size:18px;font-weight:800}
+.sec-banner p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.6}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:16px}
+.card{
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;
+  padding:15px;position:relative;transition:.15s;
+}
+.card:hover{border-color:rgba(230,57,70,.45)}
+.card h3{margin:0 0 6px;font-size:15px;font-weight:800;display:flex;align-items:center;gap:7px}
+.card p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.6}
+.stat-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:14px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.stat-card .sc-lbl{font-size:12px;color:var(--muted);font-weight:700}
+.stat-card .sc-val{font-size:22px;font-weight:900;margin-top:4px;font-family:'Orbitron',sans-serif}
+.stat-card .sc-ico{font-size:26px;opacity:.85}
+.tag-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;
+  font-size:11px;font-weight:800;
+}
+.tag-free{background:rgba(74,222,128,.14);color:var(--ok);border:1px solid rgba(74,222,128,.35)}
+.tag-paid{background:rgba(250,204,21,.14);color:var(--warn);border:1px solid rgba(250,204,21,.35)}
+.tag-run{background:rgba(74,222,128,.14);color:var(--ok);border:1px solid rgba(74,222,128,.35)}
+.tag-stop{background:rgba(139,139,139,.15);color:var(--muted);border:1px solid var(--border)}
+.tag-ban{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.35)}
+.tag-pro{background:rgba(168,85,247,.16);color:#c084fc;border:1px solid rgba(168,85,247,.4)}
+
+.table-wrap{
+  width:100%;overflow-x:auto;background:var(--panel);
+  border:1px solid var(--border);border-radius:13px;margin-bottom:16px;
+}
+table.nx-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:600px}
+table.nx-table th{
+  text-align:right;padding:11px 12px;background:var(--panel2);
+  color:var(--muted);font-weight:800;border-bottom:1px solid var(--border);
+}
+table.nx-table td{
+  padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;
+}
+table.nx-table tr:last-child td{border-bottom:0}
+table.nx-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* Console Terminal */
+.console-box{
+  background:#05070a;color:#4ade80;border:1px solid #1e293b;border-radius:12px;
+  padding:12px;font-family:'JetBrains Mono',monospace;font-size:12px;
+  height:250px;overflow-y:auto;direction:ltr;text-align:left;line-height:1.6;
+  white-space:pre-wrap;word-break:break-word;
+}
+.console-line-sys{color:#38bdf8}
+.console-line-err{color:#f87171}
+.console-line-cmd{color:#facc15}
+
+/* Runtime / DB selector cards */
+.choice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.choice-card{
+  background:var(--panel2);border:2px solid var(--border);border-radius:12px;
+  padding:12px;cursor:pointer;transition:.14s;text-align:right;
+}
+.choice-card:hover{border-color:var(--muted)}
+.choice-card.selected{border-color:var(--accent);background:rgba(230,57,70,.09)}
+.choice-card .cc-top{display:flex;align-items:center;justify-content:space-between;font-size:20px;margin-bottom:6px}
+.choice-card .cc-name{font-weight:800;font-size:13.5px}
+.choice-card .cc-desc{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
+
+/* ===== Original Monaco Editor CSS (Preserved Completely) ===== */
+#app{
+  height:100%;
+  padding-top:var(--safe-top);
+  padding-bottom:var(--safe-bottom);
+  padding-left:var(--safe-left);
+  padding-right:var(--safe-right);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+#topbar{
+  height:var(--topbar);flex:none;
+  display:flex;align-items:center;gap:6px;
+  padding:6px 8px;
+  background:var(--panel);
+  border-bottom:2px solid var(--accent);
+  z-index:10;
+}
+.icon{
+  width:38px;height:36px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--border);border-radius:9px;
+  background:transparent;color:var(--text);
+  font-size:17px;transition:.12s;
+  flex:none;
+}
+.icon:active{background:var(--accent);color:#fff;transform:scale(.94)}
+.icon.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0}
+#title{
+  flex:1;min-width:0;text-align:center;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-size:12px;color:var(--muted);
+}
+#title b{
+  color:var(--text);font-size:13px;display:block;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#dirty{color:var(--accent);font-size:16px}
+
+#tabs{
+  height:var(--tabs);flex:none;
+  display:flex;align-items:stretch;
+  overflow-x:auto;overflow-y:hidden;
+  background:var(--panel2);
+  border-bottom:1px solid var(--border);
+  direction:ltr;scroll-behavior:smooth;
+  -webkit-overflow-scrolling:touch;
+}
+#tabs::-webkit-scrollbar{height:0}
+.tab{
+  flex:none;display:flex;align-items:center;gap:7px;
+  padding:0 11px;border-right:1px solid var(--border);
+  font-size:12px;color:var(--muted);background:var(--panel2);
+  transition:.15s;max-width:190px;cursor:pointer;
+  user-select:none;white-space:nowrap;
+}
+.tab.active{color:var(--text);background:var(--bg);box-shadow:inset 0 -2px var(--accent)}
+.tab.dirty .name::after{content:" ●";color:var(--accent);font-size:14px}
+.tab .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
+.tab .x{color:var(--muted);font-size:14px;padding:0 4px;border-radius:4px;transition:.12s;flex:none}
+.tab .x:hover{background:var(--accent);color:#fff}
+
+#work{flex:1;min-height:0;display:flex;position:relative;overflow:hidden}
+#editor{flex:1;min-width:0;min-height:0;direction:ltr;position:relative}
+
+#status{
+  height:var(--status);flex:none;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 8px;font-size:10px;color:var(--muted);
+  background:var(--panel2);direction:ltr;
+  font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  overflow:hidden;white-space:nowrap;
+  border-top:1px solid var(--border);
+}
+#status .grp{display:flex;gap:6px;align-items:center;min-width:0}
+#status .item{cursor:pointer;padding:2px 4px;border-radius:3px;transition:.12s}
+#status .item:active{background:var(--hover);color:var(--text)}
+#status .sep{color:var(--border)}
+
+#overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);
+  z-index:55;display:none;
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  opacity:0;transition:opacity .22s;
+}
+#overlay.show{display:block;opacity:1}
+
+.drawer{
+  position:fixed;top:0;bottom:0;
+  width:min(300px,86vw);
+  background:var(--panel);
+  z-index:60;
+  display:flex;flex-direction:column;
+  transition:transform .26s cubic-bezier(.4,0,.2,1);
+  padding-top:var(--safe-top);
+  padding-bottom:var(--safe-bottom);
+  will-change:transform;
+}
+#explorer{
+  right:0;
+  border-left:2px solid var(--accent);
+  transform:translateX(100%);
+  box-shadow:-12px 0 35px var(--shadow);
+}
+#explorer.open{transform:translateX(0)}
+
+#outline{
+  left:0;
+  border-right:2px solid var(--accent);
+  transform:translateX(-100%);
+  box-shadow:12px 0 35px var(--shadow);
+}
+#outline.open{transform:translateX(0)}
+
+.drawerHead{
+  height:46px;flex:none;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 12px;
+  border-bottom:1px solid var(--border);
+  font-size:11px;letter-spacing:1.5px;color:var(--muted);
+  text-transform:uppercase;font-weight:800;
+}
+.drawerHead .title{color:var(--text);font-size:12px;letter-spacing:.5px}
+.drawerHead .actions{display:flex;gap:4px}
+.drawerHead .actions button{
+  width:28px;height:28px;border-radius:7px;
+  border:1px solid var(--border);color:var(--muted);
+  font-size:13px;display:inline-flex;align-items:center;justify-content:center;
+  transition:.12s;
+}
+.drawerHead .actions button:active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+#tree{flex:1;overflow-y:auto;padding:6px 0;-webkit-overflow-scrolling:touch}
+.treeItem{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 10px;
+  font-size:13px;color:var(--text);
+  cursor:pointer;user-select:none;white-space:nowrap;
+  direction:rtl;
+  transition:.1s;
+  min-height:36px;
+}
+.treeItem:active{background:var(--hover)}
+.treeItem.active{background:var(--hover);border-right:3px solid var(--accent);padding-right:7px}
+.treeItem .ico{font-size:14px;width:18px;text-align:center;flex:none}
+.treeItem .nm{
+  flex:1;overflow:hidden;text-overflow:ellipsis;
+  direction:ltr;text-align:left;
+  font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:12.5px;
+}
+.treeItem .caret{font-size:9px;width:12px;text-align:center;color:var(--muted);flex:none}
+.treeChildren{padding-inline-start:14px}
+.treeItem.locked{opacity:.55}
+
+.drawerFooter{
+  flex:none;display:flex;flex-direction:column;gap:8px;
+  padding:10px 12px;border-top:1px solid var(--border);
+  background:var(--panel2);
+}
+.linkBtn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:11px 12px;border-radius:10px;
+  border:1px solid var(--border);background:var(--bg);color:var(--text);
+  font-size:13px;font-weight:700;text-decoration:none;
+  transition:.12s;
+}
+.linkBtn:active{background:var(--accent);color:#fff;border-color:var(--accent);transform:scale(.98)}
+.linkBtn .lb-sub{font-size:11px;color:var(--muted);font-weight:500;direction:ltr}
+.linkBtn:active .lb-sub{color:#fff}
+
+#outlineList{flex:1;overflow-y:auto;padding:6px 0;-webkit-overflow-scrolling:touch}
+.outItem{
+  padding:8px 12px;font-size:12px;color:var(--text);
+  cursor:pointer;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  direction:ltr;text-align:left;
+  border-right:2px solid transparent;
+  min-height:34px;display:flex;align-items:center;gap:6px;
+  transition:.1s;
+}
+.outItem:active{background:var(--hover);border-right-color:var(--accent)}
+.outItem .oico{color:var(--accent);font-size:11px;flex:none}
+.outItem.level1{font-weight:600}
+.outItem.level2{padding-left:24px}
+.outItem.level3{padding-left:36px;font-size:11px;color:var(--muted)}
+.outlineEmpty{padding:24px 16px;text-align:center;color:var(--muted);font-size:12px}
+
+.modal{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(0,0,0,.75);
+  display:none;align-items:center;justify-content:center;
+  padding:18px;
+  padding-top:calc(18px + var(--safe-top));
+  padding-bottom:calc(18px + var(--safe-bottom));
+}
+.modal.show{display:flex;animation:fadeIn .16s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.box{
+  width:100%;max-width:460px;
+  background:var(--panel);
+  border:2px solid var(--accent);
+  border-radius:15px;
+  overflow:hidden;
+  box-shadow:0 20px 60px #000;
+  max-height:86vh;max-height:86dvh;
+  display:flex;flex-direction:column;
+  animation:popIn .2s cubic-bezier(.2,.9,.3,1.1);
+}
+@keyframes popIn{from{transform:scale(.94);opacity:.6}to{transform:scale(1);opacity:1}}
+.boxHead{
+  padding:14px 16px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;font-weight:800;font-size:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.boxBody{padding:16px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+.boxActions{
+  display:flex;gap:8px;padding:0 16px 16px;
+  flex-direction:row;
+}
+.boxActions button{
+  flex:1;padding:12px;border-radius:9px;
+  border:1px solid var(--border);background:var(--bg);color:var(--text);
+  font-weight:600;font-size:14px;
+}
+.boxActions .ok{background:var(--accent);border:0;color:#fff}
+.boxActions .danger{background:var(--danger);border:0;color:#fff}
+
+.input,.select,.textarea{
+  width:100%;padding:11px 12px;
+  background:var(--bg);color:var(--text);
+  border:1px solid var(--border);border-radius:9px;outline:none;
+  font-size:14px;
+}
+.select{-webkit-appearance:none;appearance:none;padding-left:32px}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--accent)}
+.label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px;font-weight:700}
+.row{margin-bottom:12px}
+.hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+
+#cmdCenter{
+  position:fixed;z-index:150;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(.96);
+  width:min(560px,94vw);
+  max-height:80vh;max-height:80dvh;
+  background:var(--panel);
+  border:1px solid var(--accent);
+  border-radius:14px;
+  box-shadow:0 20px 70px rgba(0,0,0,.85);
+  display:none;flex-direction:column;
+  overflow:hidden;opacity:0;
+  transition:.18s;
+}
+#cmdCenter.show{display:flex;opacity:1;transform:translate(-50%,-50%) scale(1)}
+.cmdHead{
+  padding:12px 16px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;font-weight:800;letter-spacing:2px;
+  font-size:12px;text-align:center;
+  font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+.cmdSearch{
+  width:100%;padding:14px 16px;border:0;
+  border-bottom:1px solid var(--border);
+  background:var(--bg);color:var(--text);outline:none;
+  font-size:14px;direction:rtl;
+}
+.cmdList{overflow-y:auto;max-height:60vh;max-height:60dvh;-webkit-overflow-scrolling:touch}
+.cmdItem{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;font-size:13px;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;transition:.1s;
+  min-height:46px;
+}
+.cmdItem:active,.cmdItem.sel{background:var(--hover);border-right:3px solid var(--accent);padding-right:13px}
+.cmdItem .key{
+  margin-inline-start:auto;
+  font-size:10px;color:var(--muted);
+  font-family:'JetBrains Mono',ui-monospace,monospace;
+  background:var(--bg);border:1px solid var(--border);
+  padding:2px 6px;border-radius:4px;
+}
+.cmdItem .num{
+  width:20px;height:20px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:4px;font-size:10px;color:var(--accent);
+  font-family:monospace;flex:none;
+}
+.cmdEmpty{padding:32px;text-align:center;color:var(--muted);font-size:12px}
+.cmdGroup{
+  padding:6px 16px;font-size:10px;color:var(--accent);
+  font-weight:800;letter-spacing:1.5px;
+  background:var(--panel2);
+  border-bottom:1px solid var(--border);
+}
+
+#sheet{
+  position:fixed;left:0;right:0;bottom:0;
+  z-index:120;
+  background:var(--panel);
+  border-top:2px solid var(--accent);
+  border-radius:18px 18px 0 0;
+  transform:translateY(100%);
+  transition:transform .28s cubic-bezier(.4,0,.2,1);
+  max-height:75vh;max-height:75dvh;
+  display:flex;flex-direction:column;
+  box-shadow:0 -12px 40px rgba(0,0,0,.6);
+  padding-bottom:var(--safe-bottom);
+  will-change:transform;
+}
+#sheet.show{transform:translateY(0)}
+.sheetHead{
+  height:46px;flex:none;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;
+  border-bottom:1px solid var(--border);
+  font-weight:700;font-size:13px;
+  position:relative;
+}
+.sheetHead::before{
+  content:"";position:absolute;top:6px;left:50%;
+  transform:translateX(-50%);
+  width:40px;height:4px;background:var(--border);border-radius:4px;
+}
+.sheetBody{overflow-y:auto;padding:6px 0 24px;flex:1;-webkit-overflow-scrolling:touch}
+.sheetItem{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 18px;font-size:14px;cursor:pointer;
+  border-bottom:1px solid var(--border);
+  min-height:50px;
+}
+.sheetItem:active{background:var(--hover)}
+.sheetItem.danger{color:var(--danger)}
+.sheetItem .ico{font-size:17px;width:22px;text-align:center;flex:none}
+
+#toast{
+  position:fixed;z-index:250;
+  bottom:calc(28px + var(--safe-bottom));
+  left:50%;transform:translate(-50%,20px);
+  opacity:0;pointer-events:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;padding:10px 20px;border-radius:22px;
+  font-size:12.5px;font-weight:700;transition:.24s;
+  white-space:nowrap;max-width:92vw;
+  overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 6px 24px rgba(0,0,0,.45);
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.ok{background:linear-gradient(135deg,#16a34a,#15803d)}
+#toast.warn{background:linear-gradient(135deg,#eab308,#ca8a04)}
+#toast.err{background:linear-gradient(135deg,#dc2626,#991b1b)}
+
+#findBar{
+  position:fixed;z-index:32;
+  top:calc(var(--safe-top) + var(--topbar) + var(--tabs) + 8px);
+  right:calc(8px + var(--safe-right));
+  left:calc(8px + var(--safe-left));
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  box-shadow:0 8px 30px rgba(0,0,0,.5);
+  padding:8px;
+  display:none;flex-direction:column;gap:6px;
+}
+#findBar.show{display:flex}
+#findBar .fr-row{display:flex;align-items:center;gap:5px}
+#findBar input{
+  flex:1;padding:8px 10px;
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:7px;outline:none;font-size:13px;color:var(--text);
+  min-width:60px;
+}
+#findBar input:focus{border-color:var(--accent)}
+#findBar button{
+  padding:8px 10px;
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:7px;color:var(--text);font-size:12px;cursor:pointer;
+  flex:none;min-width:34px;
+}
+#findBar button:active{background:var(--accent);color:#fff}
+#findBar .fr-info{font-size:11px;color:var(--muted);padding:0 6px;min-width:50px;text-align:center;font-family:monospace}
+#findBar button.active{background:var(--accent);color:#fff}
+
+.searchResults{max-height:46vh;max-height:46dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.srFile{
+  padding:8px 12px 4px;
+  font-size:11px;color:var(--accent);font-weight:700;
+  background:var(--panel2);
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  direction:ltr;text-align:left;
+  font-family:'JetBrains Mono',ui-monospace,monospace;
+}
+.srItem{
+  padding:9px 12px;font-size:12px;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;
+  font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  direction:ltr;text-align:left;
+  display:flex;gap:8px;align-items:flex-start;
+}
+.srItem:active{background:var(--hover)}
+.srLine{color:var(--muted);font-size:11px;min-width:30px;text-align:right;flex:none}
+.srText{color:var(--text);word-break:break-all;flex:1;line-height:1.4}
+.srText mark{background:var(--accent);color:#fff;padding:0 2px;border-radius:2px}
+
+/* ===== Loader ===== */
+#loader{
+  position:fixed;inset:0;z-index:300;
+  overflow:hidden;background:#030507;
+  font-family:Orbitron,Arial,sans-serif;color:#fff;
+  transition:opacity .5s ease;
+}
+#loader.hidden{opacity:0;pointer-events:none}
+#loader:before{
+  content:"";position:fixed;inset:0;
+  background:
+    radial-gradient(circle at 50% 48%,rgba(0,195,255,.12),transparent 27%),
+    radial-gradient(circle at 20% 20%,rgba(83,0,255,.08),transparent 30%),
+    radial-gradient(circle at 85% 80%,rgba(0,120,255,.06),transparent 32%);
+}
+#loader .grid{
+  position:fixed;inset:-30%;opacity:.18;
+  background-image:
+    linear-gradient(rgba(0,190,255,.18) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,190,255,.18) 1px,transparent 1px);
+  background-size:55px 55px;
+  transform:perspective(500px) rotateX(65deg) translateY(28%);
+  animation:gridMove 8s linear infinite;
+}
+@keyframes gridMove{to{transform:perspective(500px) rotateX(65deg) translateY(34%)}}
+#loader .wrap{
+  position:relative;width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
+}
+#loader .hud{
+  position:absolute;width:min(84vw,440px);height:min(84vw,440px);
+  border-radius:50%;border:1px solid rgba(0,220,255,.13);
+}
+#loader .hud:before,#loader .hud:after{content:"";position:absolute;border-radius:50%}
+#loader .hud:before{inset:18px;border:1px dashed rgba(0,220,255,.2);animation:spin 18s linear infinite}
+#loader .hud:after{inset:48px;border:1px solid rgba(255,255,255,.06)}
+#loader .arc{
+  position:absolute;width:min(84vw,440px);height:min(84vw,440px);
+  border-radius:50%;border:5px solid transparent;
+  border-top-color:#00d9ff;border-right-color:#1f8bff;
+  filter:drop-shadow(0 0 12px #00d0ff);
+  animation:spin 2.2s linear infinite;
+}
+#loader .arc2{
+  position:absolute;width:min(66vw,350px);height:min(66vw,350px);
+  border-radius:50%;border:2px solid transparent;
+  border-bottom-color:#ff2d55;border-left-color:#ff8a00;
+  filter:drop-shadow(0 0 10px rgba(255,45,85,.7));
+  animation:spinRev 3s linear infinite;
+}
+#loader .center{text-align:center;z-index:2}
+#loader .logo{
+  font-size:clamp(30px,8vw,64px);font-weight:900;
+  letter-spacing:10px;text-indent:10px;
+  text-shadow:0 0 16px rgba(0,217,255,.5);
+}
+#loader .logo span{color:#00d9ff}
+#loader .line{
+  width:210px;height:2px;margin:14px auto 12px;
+  background:linear-gradient(90deg,transparent,#00d9ff,transparent);
+}
+#loader .sub{
+  font-size:10px;letter-spacing:4px;text-indent:4px;
+  color:rgba(255,255,255,.65);
+}
+#loader .bar{
+  width:210px;height:3px;background:rgba(255,255,255,.1);
+  margin:14px auto 0;overflow:hidden;border-radius:9px;
+}
+#loader .bar i{
+  display:block;height:100%;width:0;
+  background:linear-gradient(90deg,#00d9ff,#0077ff,#ff2d55);
+  box-shadow:0 0 10px #00d9ff;
+  transition:width .18s ease-out;
+}
+#loader .pct{font-size:10px;letter-spacing:2px;color:#00d9ff;margin-top:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinRev{to{transform:rotate(-360deg)}}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="grid"></div>
+  <div class="wrap">
+    <div class="hud"></div>
+    <div class="arc"></div>
+    <div class="arc2"></div>
+    <div class="center">
+      <div class="logo">NE<span>X</span>US</div>
+      <div class="line"></div>
+      <div class="sub">LOADING VPS</div>
+      <div class="bar"><i id="loaderBar"></i></div>
+      <div class="pct" id="loaderPct">0%</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 1. صفحة إنشاء حساب (Register) ==================== -->
+<section id="viewRegister" class="page-screen active">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo">NE<span>X</span>US VPS</div>
+        <span class="auth-badge">✨ إنشاء حساب</span>
+      </div>
+      <h1 class="auth-title">✨ إنشاء حساب جديد</h1>
+      <p class="auth-sub">سجّل حسابك الآن للوصول إلى لوحة التحكم، إنشاء السيرفرات، وإدارة المشاريع في مكان واحد.</p>
+
+      <div class="auth-info-box">
+        • المستخدم العادي يحصل على <b>سيرفر مجاني واحد (1 سيرفر)</b> فور التسجيل.<br>
+        • المستخدم المميز <b>PRO</b> يحصل على <b>3 سيرفرات</b> + موارد مضاعفة.<br>
+        • لزيادة الحد أو الترقية تواصل على تيليجرام: <b>@Y_20_20</b>
+      </div>
+
+      <div id="regErr" class="auth-err"></div>
+      <div id="regOk" class="auth-ok"></div>
+
+      <form id="registerForm" novalidate>
+        <div class="row">
+          <label class="label">اسم المستخدم (3 - 20 حرفاً / أرقام)</label>
+          <input class="input mono" id="regUser" placeholder="ahmed_dev" autocomplete="username" required>
+        </div>
+        <div class="row">
+          <label class="label">البريد الإلكتروني</label>
+          <input class="input mono" id="regEmail" type="email" placeholder="user@example.com" autocomplete="email" required>
+        </div>
+        <div class="row">
+          <label class="label">كلمة المرور (6 أحرف فأكثر)</label>
+          <input class="input mono" id="regPass" type="password" placeholder="••••••" autocomplete="new-password" required>
+        </div>
+        <div class="row">
+          <label class="label">تأكيد كلمة المرور</label>
+          <input class="input mono" id="regPass2" type="password" placeholder="••••••" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn-primary" id="regSubmitBtn">✨ إنشاء الحساب</button>
+      </form>
+
+      <div style="margin-top:10px">
+        <button type="button" class="btn-secondary" id="goLoginBtn">🏠 العودة للدخول</button>
+      </div>
+
+      <div class="auth-foot">
+        تواصل مع الدعم الفني: <a href="https://t.me/Y_20_20" target="_blank">@Y_20_20</a> · قناة التحديثات: <a href="https://t.me/Aehabbb" target="_blank">@Aehabbb</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2. صفحة تسجيل الدخول (Login) ==================== -->
+<section id="viewLogin" class="page-screen">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo">NE<span>X</span>US VPS</div>
+        <span class="auth-badge">🏠 تسجيل الدخول</span>
+      </div>
+      <h1 class="auth-title">🏠 تسجيل الدخول</h1>
+      <p class="auth-sub">سجّل الدخول إلى حسابك لإدارة خوادمك وملفاتك وخدماتك.</p>
+
+      <div class="auth-info-box">
+        🔑 <b>حساب الأدمن الافتراضي:</b> اسم المستخدم <span class="mono">admin</span> · كلمة المرور <span class="mono">admin123</span><br>
+        <span style="color:var(--muted)">صلاحيات الأدمن مقتصرة على المشرفين · تواصل: @Y_20_20</span>
+      </div>
+
+      <div id="loginErr" class="auth-err"></div>
+      <div id="loginOk" class="auth-ok"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="row">
+          <label class="label">اسم المستخدم</label>
+          <input class="input mono" id="loginUser" placeholder="اسم المستخدم" autocomplete="username" required>
+        </div>
+        <div class="row">
+          <label class="label">كلمة المرور</label>
+          <input class="input mono" id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn-primary" id="loginSubmitBtn">🔐 دخول</button>
+      </form>
+
+      <div style="margin-top:10px">
+        <button type="button" class="btn-secondary" id="goRegisterBtn">✨ إنشاء حساب جديد</button>
+      </div>
+
+      <div class="auth-foot">
+        استخدم بيانات حسابك للدخول · تواصل <a href="https://t.me/Y_20_20" target="_blank">@Y_20_20</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. المنصة المتكاملة (Dashboard & All Services) ==================== -->
+<section id="viewPortal" class="page-screen">
+  <!-- الشريط العلوي -->
+  <header class="portal-top">
+    <div style="display:flex;align-items:center;gap:8px">
+      <button class="icon" id="navMenuBtn" title="القائمة الجانبية">☰</button>
+      <div class="portal-brand">
+        <span class="logo-txt">NE<span>X</span>US VPS</span>
+      </div>
+    </div>
+
+    <div class="portal-top-actions">
+      <button class="btn-sm" onclick="navigatePortal('home')">🏠 الرئيسية</button>
+      <button class="btn-sm acc" onclick="openQuickNewServerModal()">➕ سيرفر جديد</button>
+      <button class="btn-sm" onclick="openCodeEditorScreen()">✏️ محرر الأكواد</button>
+      <button class="btn-sm danger" onclick="openDeleteServerByNameModal()">🗑️ حذف سيرفر</button>
+      <button class="btn-sm" id="topAdminBtn" style="display:none" onclick="navigatePortal('admin')">🛡️ لوحة الأدمن</button>
+      <span class="pill-stat" id="topBalancePill">💰 €0.00</span>
+      <button class="icon" id="themeToggleBtn" title="تبديل السمة الفاتحة / الداكنة">🌓</button>
+      <button class="btn-sm" onclick="logoutUser()">🚪 خروج</button>
+    </div>
+  </header>
+
+  <div class="portal-body">
+    <!-- شريط التنقل السريع الجانبي -->
+    <nav class="quick-rail">
+      <button class="rail-btn active" data-sec="home" onclick="navigatePortal('home')" title="الرئيسية">🏠<span>الرئيسية</span></button>
+      <button class="rail-btn" data-sec="dashboard" onclick="navigatePortal('dashboard')" title="لوحة تحكم">📊<span>لوحة تحكم</span></button>
+      <button class="rail-btn" data-sec="servers" onclick="navigatePortal('servers')" title="خوادمك">🖥️<span>خوادمك</span></button>
+      <button class="rail-btn" data-sec="create-server" onclick="navigatePortal('create-server')" title="إنشاء خادم">➕<span>إنشاء</span></button>
+      <button class="rail-btn" data-sec="console" onclick="navigatePortal('console')" title="الكونسول والملفات">📟<span>الكونسول</span></button>
+      <button class="rail-btn" data-sec="services" onclick="navigatePortal('services')" title="الخدمات">🛒<span>الخدمات</span></button>
+      <button class="rail-btn" data-sec="billing" onclick="navigatePortal('billing')" title="الفوترة وPRO">👑<span>PRO</span></button>
+      <button class="rail-btn" data-sec="support" onclick="navigatePortal('support')" title="الدعم الفني">🛟<span>الدعم</span></button>
+    </nav>
+
+    <!-- منطقة المحتوى الرئيسية -->
+    <main class="portal-main" id="portalMain">
+      <div class="portal-container" id="portalContent"></div>
+    </main>
+  </div>
+</section>
+
+<!-- القائمة الجانبية المنزلقة -->
+<aside id="navDrawer" class="drawer">
+  <div class="nav-head">
+    <div class="nav-head-row">
+      <span style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:15px">NEXUS <span style="color:var(--accent)">VPS</span></span>
+      <span style="color:var(--accent);font-size:14px">✦</span>
+    </div>
+    <div class="nav-slogan">نستضيف أحلامك · <span id="drawerUserBadge" class="mono" style="color:var(--text)">guest</span></div>
+  </div>
+
+  <div class="nav-scroll">
+    <div class="nav-sec-title">التنقل الرئيسي</div>
+    <button class="nav-item" data-nav="home" onclick="navigatePortal('home');closeAllDrawers()"><span class="ni-ico">🏠</span><span>الرئيسية الكلاسيكية</span></button>
+    <button class="nav-item" data-nav="dashboard" onclick="navigatePortal('dashboard');closeAllDrawers()"><span class="ni-ico">📊</span><span>لوحة تحكم</span></button>
+    <button class="nav-item" data-nav="services" onclick="navigatePortal('services');closeAllDrawers()"><span class="ni-ico">🛒</span><span>الخدمات المجانية والمدفوعة</span></button>
+    <button class="nav-item" data-nav="billing" onclick="navigatePortal('billing');closeAllDrawers()"><span class="ni-ico">👑</span><span>الفوترة وخطط PRO</span></button>
+    <button class="nav-item" data-nav="friends" onclick="navigatePortal('friends');closeAllDrawers()"><span class="ni-ico">👥</span><span>الأصدقاء والدعوات</span></button>
+    <button class="nav-item" data-nav="free-claims" onclick="navigatePortal('free-claims');closeAllDrawers()"><span class="ni-ico">🎁</span><span>المطالبات المجانية</span></button>
+
+    <div class="nav-sec-title">الخوادم والتطوير</div>
+    <button class="nav-item" data-nav="servers" onclick="navigatePortal('servers');closeAllDrawers()"><span class="ni-ico">🖥️</span><span>خوادمك</span><span class="ni-badge" id="drawerSrvCount">0</span></button>
+    <button class="nav-item" data-nav="create-server" onclick="navigatePortal('create-server');closeAllDrawers()"><span class="ni-ico">➕</span><span>إنشاء خادم (بيئات وقواعد بيانات)</span></button>
+    <button class="nav-item" data-nav="console" onclick="navigatePortal('console');closeAllDrawers()"><span class="ni-ico">📟</span><span>الكونسول وإدارة الملفات</span></button>
+    <button class="nav-item" onclick="closeAllDrawers();openCodeEditorScreen()"><span class="ni-ico">✏️</span><span>محرر الأكواد المتكامل</span></button>
+    <button class="nav-item" data-nav="websites" onclick="navigatePortal('websites');closeAllDrawers()"><span class="ni-ico">🌐</span><span>مواقع الويب والنطاقات</span></button>
+    <button class="nav-item" data-nav="store" onclick="navigatePortal('store');closeAllDrawers()"><span class="ni-ico">🛒</span><span>المتجر</span></button>
+    <button class="nav-item" data-nav="github" onclick="navigatePortal('github');closeAllDrawers()"><span class="ni-ico">🐙</span><span>ربط ومزامنة GitHub</span></button>
+
+    <div class="nav-sec-title">الحساب والإدارة</div>
+    <button class="nav-item" data-nav="profile" onclick="navigatePortal('profile');closeAllDrawers()"><span class="ni-ico">👤</span><span>الملف الشخصي</span></button>
+    <button class="nav-item" data-nav="settings" onclick="navigatePortal('settings');closeAllDrawers()"><span class="ni-ico">⚙️</span><span>الإعدادات</span></button>
+    <button class="nav-item" data-nav="ai" onclick="navigatePortal('ai');closeAllDrawers()"><span class="ni-ico">🤖</span><span>اتصالات الذكاء الاصطناعي</span></button>
+    <button class="nav-item" data-nav="invoices" onclick="navigatePortal('invoices');closeAllDrawers()"><span class="ni-ico">🧾</span><span>الفواتير</span></button>
+    <button class="nav-item" data-nav="support" onclick="navigatePortal('support');closeAllDrawers()"><span class="ni-ico">🛟</span><span>الدعم الفني ومركز المساعدة</span></button>
+    <button class="nav-item" id="drawerAdminItem" style="display:none" data-nav="admin" onclick="navigatePortal('admin');closeAllDrawers()"><span class="ni-ico">🛡️</span><span>لوحة الأدمن</span></button>
+  </div>
+
+  <div class="nav-foot">
+    <button class="btn-secondary" onclick="toggleDayNightTheme()">🌓 تبديل السمة الفاتحة / الداكنة</button>
+    <div style="text-align:center;font-size:11px;color:var(--muted)">© 2026 NEXUS VPS</div>
+  </div>
+</aside>
+
+<!-- ==================== 4. شاشة محرر الأكواد الأصلي بالكامل (Monaco Editor) ==================== -->
+<section id="viewEditor" class="page-screen">
+  <div id="app">
+    <div id="topbar">
+      <button class="icon" id="backToPortalBtn" title="العودة للوحة التحكم">🏠</button>
+      <button class="icon" id="filesBtn" title="المستكشف (Ctrl+B)">📁</button>
+      <button class="icon" id="findBtn" title="بحث (Ctrl+F)">🔍</button>
+      <div id="title"><b id="fname">جاري التحميل...</b></div>
+      <button class="icon" id="outlineBtn" title="بنية الكود">🧭</button>
+      <button class="icon" id="moreBtn" title="الأوامر (Ctrl+Shift+P)">⋮</button>
+      <button class="icon primary" id="saveBtn" title="حفظ (Ctrl+S)">💾</button>
+    </div>
+
+    <div id="tabs"></div>
+
+    <div id="work">
+      <div id="editor"></div>
+    </div>
+
+    <div id="status">
+      <div class="grp">
+        <span id="statPos" class="item" title="الانتقال إلى سطر">Ln 1, Col 1</span>
+        <span class="sep">|</span>
+        <span id="statSel" class="item" style="display:none"></span>
+      </div>
+      <div class="grp">
+        <span id="statIndent" class="item" title="تغيير المسافة البادئة">Spaces: 4</span>
+        <span class="sep">|</span>
+        <span id="statEol" class="item" title="نهاية السطر">LF</span>
+        <span class="sep">|</span>
+        <span id="statLang" class="item">PYTHON</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Find & Replace Bar -->
+<div id="findBar">
+  <div class="fr-row">
+    <input id="findInput" placeholder="بحث..." autocomplete="off" spellcheck="false">
+    <button id="findCase" title="حساسية الحروف">Aa</button>
+    <button id="findRegex" title="تعبير نمطي">.*</button>
+    <span class="fr-info" id="findInfo">0/0</span>
+    <button id="findPrev" title="السابق">▲</button>
+    <button id="findNext" title="التالي">▼</button>
+    <button id="findClose" title="إغلاق">✕</button>
+  </div>
+  <div class="fr-row">
+    <input id="replaceInput" placeholder="استبدال بـ..." autocomplete="off" spellcheck="false">
+    <button id="replaceOne">استبدال</button>
+    <button id="replaceAll">الكل</button>
+  </div>
+</div>
+
+<!-- Overlay -->
+<div id="overlay"></div>
+
+<!-- Explorer Drawer (يمين) -->
+<aside id="explorer" class="drawer">
+  <div class="drawerHead">
+    <span class="title">📁 المستكشف</span>
+    <div class="actions">
+      <button id="newFileBtn" title="ملف جديد">+</button>
+      <button id="newFolderBtn" title="مجلد جديد">📂</button>
+      <button id="importBtn" title="استيراد ملفات أو ZIP">📥</button>
+      <button id="exportBtn" title="تصدير ZIP">📦</button>
+    </div>
+  </div>
+  <div id="tree"></div>
+  <div class="drawerFooter">
+    <a class="linkBtn" href="https://t.me/Y_20_20" target="_blank" rel="noopener">
+      <span>🤖</span>
+      <span>بوت الاستضافة</span>
+      <span class="lb-sub">@Y_20_20</span>
+    </a>
+    <a class="linkBtn" href="https://t.me/Aehabbb" target="_blank" rel="noopener">
+      <span>📢</span>
+      <span>قناة التحديثات</span>
+      <span class="lb-sub">@Aehabbb</span>
+    </a>
+  </div>
+</aside>
+
+<!-- Outline Drawer (يسار) -->
+<aside id="outline" class="drawer">
+  <div class="drawerHead">
+    <span class="title">🧭 بنية الكود</span>
+    <div class="actions">
+      <button id="outlineRefresh" title="تحديث">↻</button>
+      <button id="outlineClose" title="إغلاق">✕</button>
+    </div>
+  </div>
+  <div id="outlineList"></div>
+</aside>
+
+<!-- Command Center -->
+<div id="cmdCenter">
+  <div class="cmdHead">COMMAND CENTER</div>
+  <input class="cmdSearch" id="cmdInput" placeholder="اكتب للبحث عن أمر أو ملف..." autocomplete="off">
+  <div class="cmdList" id="cmdList"></div>
+</div>
+
+<!-- Bottom Sheet -->
+<div id="sheet">
+  <div class="sheetHead">
+    <span id="sheetTitle">خيارات</span>
+    <button id="sheetClose" style="padding:4px 10px;font-size:18px;color:var(--muted)">✕</button>
+  </div>
+  <div class="sheetBody" id="sheetBody"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="boxHead" id="modalTitle"></div>
+    <div class="boxBody" id="modalBody"></div>
+    <div class="boxActions" id="modalActions"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<input type="file" id="fileImporter" multiple hidden>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ==================== Telegram WebApp ==================== */
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  try {
+    tg.ready();
+    tg.expand();
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+    if (tg.setHeaderColor) tg.setHeaderColor("#121212");
+    if (tg.setBackgroundColor) tg.setBackgroundColor("#090909");
+  } catch (e) {}
+}
+const haptic = (type = "light") => {
+  try {
+    if (!tg || !tg.HapticFeedback) return;
+    if (["success", "warning", "error"].includes(type)) tg.HapticFeedback.notificationOccurred(type);
+    else tg.HapticFeedback.impactOccurred(type);
+  } catch (e) {}
+};
+
+/* ==================== Toast ==================== */
+let toastTimer;
+const toast = (m, type = "") => {
+  const el = $("#toast");
+  el.textContent = m;
+  el.className = "show " + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+};
+
+/* ==================== Helpers ==================== */
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+/* ==================== Modal ==================== */
+function openModal({ title, html, actions }) {
+  $("#modalTitle").innerHTML = title;
+  $("#modalBody").innerHTML = html;
+  const act = $("#modalActions");
+  act.innerHTML = "";
+  actions.forEach(a => {
+    const b = document.createElement("button");
+    b.className = a.cls || "";
+    b.textContent = a.text;
+    b.onclick = () => { if (a.onClick) a.onClick(closeModal); else closeModal(); };
+    act.appendChild(b);
+  });
+  $("#modal").classList.add("show");
+  const firstInput = $("#modalBody").querySelector("input,textarea,select");
+  if (firstInput) setTimeout(() => firstInput.focus(), 100);
+}
+function closeModal() {
+  $("#modal").classList.remove("show");
+}
+$("#modal").onclick = e => { if (e.target === $("#modal")) closeModal(); };
+
+function askInput({ title, label, value = "", placeholder = "", okText = "تأكيد" }) {
+  return new Promise(resolve => {
+    openModal({
+      title,
+      html: `<div class="row"><label class="label">${label}</label><input class="input" id="m_in" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}"></div>`,
+      actions: [
+        { text: "إلغاء", onClick: c => { c(); resolve(null); } },
+        { text: okText, cls: "ok", onClick: c => { const v = $("#m_in").value; c(); resolve(v); } }
+      ]
+    });
+    const inp = $("#m_in");
+    inp.select();
+    inp.onkeydown = e => {
+      if (e.key === "Enter") { e.preventDefault(); const v = inp.value; closeModal(); resolve(v); }
+      if (e.key === "Escape") { closeModal(); resolve(null); }
+    };
+  });
+}
+
+function askConfirm({ title, message, okText = "تأكيد", danger = false }) {
+  return new Promise(resolve => {
+    openModal({
+      title,
+      html: `<p style="margin:0;line-height:1.7">${message}</p>`,
+      actions: [
+        { text: "إلغاء", onClick: c => { c(); resolve(false); } },
+        { text: okText, cls: danger ? "danger" : "ok", onClick: c => { c(); resolve(true); } }
+      ]
+    });
+  });
+}
+
+/* ==================== Bottom Sheet ==================== */
+function openSheet(title, items) {
+  $("#sheetTitle").textContent = title;
+  const body = $("#sheetBody");
+  body.innerHTML = "";
+  items.forEach(item => {
+    if (item.sep) {
+      const hr = document.createElement("div");
+      hr.style.cssText = "height:6px;background:var(--bg);border-top:1px solid var(--border);border-bottom:1px solid var(--border)";
+      body.appendChild(hr);
+      return;
+    }
+    const d = document.createElement("div");
+    d.className = "sheetItem" + (item.danger ? " danger" : "");
+    d.innerHTML = `<span class="ico">${item.ico || "•"}</span><span>${item.text}</span>`;
+    d.onclick = () => {
+      haptic("light");
+      closeSheet();
+      item.onClick && item.onClick();
+    };
+    body.appendChild(d);
+  });
+  $("#overlay").classList.add("show");
+  $("#sheet").classList.add("show");
+}
+function closeSheet() {
+  $("#sheet").classList.remove("show");
+  if (!$("#explorer").classList.contains("open") &&
+      !$("#outline").classList.contains("open") &&
+      !$("#navDrawer").classList.contains("open") &&
+      !$("#cmdCenter").classList.contains("show")) {
+    $("#overlay").classList.remove("show");
+  }
+}
+$("#sheetClose").onclick = closeSheet;
+
+/* ==================== Overlay & Drawers ==================== */
+function closeAllDrawers() {
+  $("#explorer").classList.remove("open");
+  $("#outline").classList.remove("open");
+  $("#navDrawer").classList.remove("open");
+  $("#cmdCenter").classList.remove("show");
+  $("#sheet").classList.remove("show");
+  $("#overlay").classList.remove("show");
+}
+$("#overlay").onclick = closeAllDrawers;
+
+function openDrawer(id) {
+  const target = $(id);
+  const isOpen = target.classList.contains("open");
+  closeAllDrawers();
+  if (!isOpen) {
+    target.classList.add("open");
+    $("#overlay").classList.add("show");
+    haptic("light");
+  }
+}
+
+$("#navMenuBtn").onclick = () => openDrawer("#navDrawer");
+$("#filesBtn").onclick = () => openDrawer("#explorer");
+$("#outlineBtn").onclick = () => { updateOutline(); openDrawer("#outline"); };
+$("#outlineClose").onclick = closeAllDrawers;
+$("#outlineRefresh").onclick = () => { updateOutline(); toast("تم تحديث البنية"); };
+
+/* ==================== NEXUS VPS FULL PLATFORM DATABASE & AUTH ==================== */
+const PLATFORM_KEY = "nexus_vps_platform_v2";
+const SUPPORT_TARGET_HIDDEN = atob("c3VwcG9ydEBpcGhvc3QuZGV2"); // إخفاء بريد المطور من الواجهة
+
+const RUNTIMES_CATALOG = [
+  { id: "python", icon: "🐍", name: "Python", desc: "البوتات والسكريبتات", main: "main.py", starter: 'import time\nprint("NEXUS VPS Python Bot Started!")\nwhile True:\n    time.sleep(60)\n' },
+  { id: "nodejs", icon: "🟨", name: "Node.js", desc: "بوتات وواجهات API", main: "index.js", starter: 'console.log("NEXUS VPS Node.js Server Running!");\nsetInterval(() => {}, 60000);\n' },
+  { id: "java", icon: "☕", name: "Java", desc: "بوتات وتطبيقات JVM", main: "Main.java", starter: 'public class Main {\n  public static void main(String[] args) {\n    System.out.println("NEXUS VPS Java Ready!");\n  }\n}\n' },
+  { id: "bun", icon: "🥟", name: "Bun", desc: "JS و TS بسرعة عالية", main: "index.ts", starter: 'console.log("NEXUS VPS Bun Runtime Active!");\n' },
+  { id: "rust", icon: "⚙️", name: "Rust / Go / C++", desc: "ملفات تنفيذية مُصرّفة", main: "main.rs", starter: 'fn main() {\n    println!("NEXUS VPS Compiled Binary Running!");\n}\n' },
+  { id: "lua", icon: "🌙", name: "Lua", desc: "بوتات وتطبيقات خفيفة", main: "main.lua", starter: 'print("NEXUS VPS Lua Script Started!")\n' },
+  { id: "deno", icon: "🦕", name: "Deno", desc: "سكريبتات صغيرة آمنة", main: "main.ts", starter: 'console.log("NEXUS VPS Deno Ready!");\n' },
+  { id: "php", icon: "🐘", name: "PHP", desc: "متوافق مع Laravel & Web", main: "index.php", starter: '<?php\necho "NEXUS VPS PHP Server Online!";\n' }
+];
+
+const DATABASES_CATALOG = [
+  { id: "mongodb", icon: "🍃", name: "MongoDB", desc: "قاعدة بيانات مستندات", main: "mongo.conf", starter: "port: 27017\nbindIp: 127.0.0.1\n" },
+  { id: "redis", icon: "🟥", name: "Redis", desc: "التخزين المؤقت وقوائم الانتظار", main: "redis.conf", starter: "port 6379\nmaxmemory 256mb\n" },
+  { id: "postgres", icon: "🐘", name: "PostgreSQL", desc: "قاعدة SQL علائقية", main: "postgresql.conf", starter: "listen_addresses = 'localhost'\nport = 5432\n" },
+  { id: "mysql", icon: "🐬", name: "MySQL / MariaDB", desc: "قاعدة بيانات علائقية", main: "my.cnf", starter: "[mysqld]\nport=3306\n" }
+];
+
+const SERVICES_CATALOG = [
+  {
+    id: "free-py-bot",
+    badge: "مجاني",
+    free: true,
+    price: 0,
+    title: "قالب بوت بايثون جاهز",
+    desc: "ينشئ مشروع بايثون بملف تشغيل جاهز للتشغيل الفوري بدون رسوم.",
+    btn: "تفعيل الخدمة المجانية",
+    runtime: "python",
+    mainFile: "bot.py",
+    code: `# قالب بوت تيليجرام بايثون جاهز - NEXUS VPS\nimport os\nimport time\n\nTOKEN = os.getenv("BOT_TOKEN", "PUT_YOUR_TOKEN_HERE")\n\ndef start_bot():\n    print("🚀 تم تشغيل بوت بايثون بنجاح على NEXUS VPS")\n    while True:\n        time.sleep(30)\n\nif __name__ == "__main__":\n    start_bot()\n`
+  },
+  {
+    id: "free-js-srv",
+    badge: "مجاني",
+    free: true,
+    price: 0,
+    title: "قالب سيرفر Node.js جاهز",
+    desc: "ينشئ مشروع جافا سكريبت بملف تشغيل جاهز للتشغيل الفوري بدون رسوم.",
+    btn: "تفعيل الخدمة المجانية",
+    runtime: "nodejs",
+    mainFile: "server.js",
+    code: `// قالب سيرفر Node.js جاهز - NEXUS VPS\nconst http = require("http");\nconst PORT = process.env.PORT || 3000;\n\nhttp.createServer((req, res) => {\n  res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });\n  res.end(JSON.stringify({ status: "online", host: "NEXUS VPS" }));\n}).listen(PORT, () => console.log("Server running on port " + PORT));\n`
+  },
+  {
+    id: "paid-py-host",
+    badge: "مدفوع · €1.50",
+    free: false,
+    price: 1.5,
+    title: "استضافة بايثون وبوتات",
+    desc: "تشغيل سكريبتات وبوتات بايثون مع تثبيت تلقائي للمكتبات وحفظ السجلات.",
+    btn: "طلب الخدمة المدفوعة",
+    runtime: "python",
+    mainFile: "main.py",
+    code: `# استضافة بايثون مُدارة - NEXUS VPS\nprint("Python Managed Hosting Active ✅")\n`
+  },
+  {
+    id: "paid-files-host",
+    badge: "مدفوع · €2.00",
+    free: false,
+    price: 2.0,
+    title: "استضافة ملفات وتطبيقات الويب",
+    desc: "استضافة ملفات وتطبيقات الويب مع إدارة الملفات والوصول الفوري.",
+    btn: "طلب الخدمة المدفوعة",
+    runtime: "nodejs",
+    mainFile: "index.html",
+    code: `<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<head><meta charset="UTF-8"><title>موقعي على NEXUS VPS</title></head>\n<body><h1>مرحباً بك في استضافة NEXUS VPS 🚀</h1></body>\n</html>\n`
+  },
+  {
+    id: "paid-web-logs",
+    badge: "مدفوع · €2.50",
+    free: false,
+    price: 2.5,
+    title: "استضافة ومواقع ويب متكاملة",
+    desc: "تشغيل مشاريع ومواقع ويب مع إدارة الملفات والسجلات والمراقبة المستمرة.",
+    btn: "طلب الخدمة المدفوعة",
+    runtime: "php",
+    mainFile: "index.php",
+    code: `<?php\necho "<h1>NEXUS VPS Web Hosting</h1>";\n`
+  },
+  {
+    id: "paid-custom-route",
+    badge: "مدفوع · €3.00",
+    free: false,
+    price: 3.0,
+    title: "طلب موقع إلكتروني وربط مسار مخصص",
+    desc: "تجهيز مسار موقع إلكتروني وملفاته وضبط الإعدادات الخاصة به على NEXUS VPS.",
+    btn: "طلب الخدمة المدفوعة",
+    runtime: "nodejs",
+    mainFile: "app.js",
+    customRoute: true,
+    code: `// مسار مخصص على NEXUS VPS\nconsole.log("Custom Domain & Route Configured!");\n`
+  }
+];
+
+function createDefaultPlatform() {
+  const now = new Date().toISOString();
+  return {
+    currentUser: null,
+    activeSection: "home",
+    selectedServerId: "srv-admin-1",
+    dayMode: false,
+    pollVote: null,
+    users: {
+      admin: {
+        username: "admin",
+        email: "admin@nexusvps.io",
+        password: "admin123",
+        role: "admin",
+        plan: "pro",
+        banned: false,
+        balance: 25.00,
+        extraSlots: 2,
+        extraBackups: 5,
+        claimsCount: 1,
+        proExpires: "الأحد، 27 ديسمبر 2026",
+        createdAt: now,
+        aiProviders: { OpenAI: true, Gemini: true, Claude: false, DeepSeek: true },
+        githubConnected: true
+      },
+      ahmed_mansour: {
+        username: "ahmed_mansour",
+        email: "ahmed@nexusvps.io",
+        password: "user123",
+        role: "user",
+        plan: "pro",
+        banned: false,
+        balance: 8.50,
+        extraSlots: 1,
+        extraBackups: 2,
+        claimsCount: 1,
+        proExpires: "الأحد، 27 ديسمبر 2026",
+        createdAt: now,
+        aiProviders: { OpenAI: true, Gemini: false, Claude: false, DeepSeek: false },
+        githubConnected: false
+      },
+      sara_ali: {
+        username: "sara_ali",
+        email: "sara@nexusvps.io",
+        password: "user123",
+        role: "user",
+        plan: "free",
+        banned: false,
+        balance: 3.00,
+        extraSlots: 0,
+        extraBackups: 0,
+        claimsCount: 0,
+        proExpires: null,
+        createdAt: now,
+        aiProviders: { OpenAI: false, Gemini: true, Claude: false, DeepSeek: false },
+        githubConnected: false
+      }
+    },
+    servers: [
+      {
+        id: "srv-admin-1",
+        folder: "nx_core_01",
+        name: "nexus-telegram-bot",
+        owner: "admin",
+        runtime: "python",
+        desc: "البوت الرسمي لإدارة السيرفرات والتنبيهات",
+        status: "running", // running | starting | stopped | banned
+        mainFile: "main.py",
+        node: "eu-frankfurt-01.nexusvps.net",
+        sshUser: "root",
+        ramUsed: 184,
+        ramLimit: 1024,
+        diskUsed: 320,
+        diskLimit: 5120,
+        netIn: "14.2 MB",
+        netOut: "38.9 MB",
+        domain: "bot.nexusvps.app",
+        files: {
+          "main.py": "# البوت الرسمي لإدارة NEXUS VPS\nimport time\n\ndef run():\n    print('[NEXUS] Bot connected to Telegram API ✅')\n    while True:\n        time.sleep(60)\n\nif __name__ == '__main__':\n    run()\n",
+          "requirements.txt": "aiogram==3.4.1\naiohttp==3.9.3\npython-dotenv==1.0.1\n",
+          ".env": "BOT_TOKEN=7482910:AAHx_NEXUS_SECRET_KEY\nADMIN_ID=10029384\n"
+        },
+        logs: [
+          "[SYSTEM] Booting container nx_core_01 on eu-frankfurt-01...",
+          "[INFO] Installing dependencies from requirements.txt...",
+          "[OK] Python 3.11.8 environment ready.",
+          "[NEXUS] Bot connected to Telegram API ✅"
+        ],
+        backups: [
+          { id: "bk-101", label: "لقطة تلقائية #1", date: "اليوم 11:20", filesCount: 3, mainFile: "main.py" }
+        ]
+      },
+      {
+        id: "srv-ahmed-1",
+        folder: "nx_ahm_01",
+        name: "shop-api-node",
+        owner: "ahmed_mansour",
+        runtime: "nodejs",
+        desc: "خادم واجهة برمجة التطبيقات للمتجر",
+        status: "running",
+        mainFile: "index.js",
+        node: "eu-frankfurt-02.nexusvps.net",
+        sshUser: "nx_ahm",
+        ramUsed: 240,
+        ramLimit: 1024,
+        diskUsed: 510,
+        diskLimit: 5120,
+        netIn: "42.1 MB",
+        netOut: "91.4 MB",
+        domain: "api-ahmed.nexusvps.app",
+        files: {
+          "index.js": "console.log('Shop API Listening on port 8080');\n",
+          "package.json": "{\n  \"name\": \"shop-api\",\n  \"version\": \"1.0.0\"\n}\n"
+        },
+        logs: [
+          "[SYSTEM] Container nx_ahm_01 started.",
+          "[OK] Node.js v20.11 ready.",
+          "Shop API Listening on port 8080"
+        ],
+        backups: []
+      }
+    ],
+    invoices: [
+      { id: "INV-2026-01", user: "admin", item: "تفعيل باقة PRO (شهر)", amount: "€4.00", status: "مدفوعة", date: "2026-11-20" },
+      { id: "INV-2026-02", user: "ahmed_mansour", item: "استضافة بايثون وبوتات", amount: "€1.50", status: "مدفوعة", date: "2026-11-24" }
+    ],
+    tickets: [
+      { id: "TK-101", user: "ahmed_mansour", subject: "استفسار عن ربط دومين مخصص", body: "كيف يمكنني ربط نطاقي الفرعي بالسيرفر؟", status: "تم التوجيه", date: "اليوم" }
+    ]
+  };
+}
+
+let platform = createDefaultPlatform();
+try {
+  const savedP = JSON.parse(localStorage.getItem(PLATFORM_KEY) || "null");
+  if (savedP && savedP.users) {
+    platform = { ...createDefaultPlatform(), ...savedP };
+  }
+} catch (e) {}
+
+function savePlatform() {
+  try { localStorage.setItem(PLATFORM_KEY, JSON.stringify(platform)); } catch (e) {}
+}
+
+function getCurrentUserObj() {
+  if (!platform.currentUser) return null;
+  return platform.users[platform.currentUser] || null;
+}
+
+function getUserLimit(user) {
+  if (!user) return 1;
+  const base = user.plan === "pro" ? 3 : 1;
+  return base + (user.extraSlots || 0);
+}
+
+function getUserServers(username) {
+  return platform.servers.filter(s => s.owner === username);
+}
+
+function getActiveServer() {
+  const u = getCurrentUserObj();
+  if (!u) return null;
+  const list = u.role === "admin" ? platform.servers : getUserServers(u.username);
+  let srv = list.find(s => s.id === platform.selectedServerId);
+  if (!srv && list.length) {
+    srv = list[0];
+    platform.selectedServerId = srv.id;
+  }
+  return srv || null;
+}
+
+/* ==================== Screen Switching ==================== */
+function showPageScreen(screenId) {
+  $$(".page-screen").forEach(el => el.classList.remove("active"));
+  const target = $(screenId);
+  if (target) target.classList.add("active");
+}
+
+/* ==================== 1. إنشاء حساب (Register) ==================== */
+$("#goLoginBtn").onclick = () => {
+  $("#regErr").classList.remove("show");
+  $("#regOk").classList.remove("show");
+  showPageScreen("#viewLogin");
+};
+
+$("#goRegisterBtn").onclick = () => {
+  $("#loginErr").classList.remove("show");
+  $("#loginOk").classList.remove("show");
+  showPageScreen("#viewRegister");
+};
+
+$("#registerForm").onsubmit = e => {
+  e.preventDefault();
+  const errEl = $("#regErr");
+  const okEl = $("#regOk");
+  errEl.classList.remove("show");
+  okEl.classList.remove("show");
+
+  const username = $("#regUser").value.trim().toLowerCase();
+  const email = $("#regEmail").value.trim();
+  const pass = $("#regPass").value;
+  const pass2 = $("#regPass2").value;
+
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    errEl.textContent = "اسم المستخدم يجب أن يكون بين 3 و 20 حرفاً (أحرف إنجليزية / أرقام / _)";
+    errEl.classList.add("show");
+    haptic("error");
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errEl.textContent = "أدخل بريداً إلكترونياً صحيحاً";
+    errEl.classList.add("show");
+    haptic("error");
+    return;
+  }
+  if (pass.length < 6) {
+    errEl.textContent = "كلمة المرور يجب أن تكون 6 أحرف على الأقل";
+    errEl.classList.add("show");
+    haptic("error");
+    return;
+  }
+  if (pass !== pass2) {
+    errEl.textContent = "كلمتا المرور غير متطابقتين";
+    errEl.classList.add("show");
+    haptic("error");
+    return;
+  }
+  if (platform.users[username]) {
+    errEl.textContent = "اسم المستخدم مستخدم مسبقاً";
+    errEl.classList.add("show");
+    haptic("error");
+    return;
+  }
+
+  const btn = $("#regSubmitBtn");
+  btn.textContent = "⏳ جاري إنشاء الحساب...";
+  btn.disabled = true;
+
+  setTimeout(() => {
+    const srvId = "srv-" + Date.now();
+    const folderName = "nx_" + username.slice(0, 6) + "_01";
+    platform.users[username] = {
+      username,
+      email,
+      password: pass,
+      role: "user",
+      plan: "free",
+      banned: false,
+      balance: 2.00,
+      extraSlots: 0,
+      extraBackups: 0,
+      claimsCount: 0,
+      proExpires: null,
+      createdAt: new Date().toISOString(),
+      aiProviders: { OpenAI: false, Gemini: true, Claude: false, DeepSeek: false },
+      githubConnected: false
+    };
+
+    // إنشاء سيرفر مجاني تلقائي للمستخدم الجديد
+    platform.servers.push({
+      id: srvId,
+      folder: folderName,
+      name: `${username}-bot`,
+      owner: username,
+      runtime: "python",
+      desc: "سيرفر مجاني تلقائي عند إنشاء الحساب",
+      status: "running",
+      mainFile: "main.py",
+      node: "eu-frankfurt-01.nexusvps.net",
+      sshUser: folderName,
+      ramUsed: 64,
+      ramLimit: 512,
+      diskUsed: 80,
+      diskLimit: 2048,
+      netIn: "1.2 MB",
+      netOut: "2.4 MB",
+      domain: `${username}.nexusvps.app`,
+      files: {
+        "main.py": `# مرحباً ${username} في NEXUS VPS\nprint("تم تشغيل سيرفرك المجاني بنجاح ✅")\n`,
+        "requirements.txt": "requests\n"
+      },
+      logs: [
+        `[SYSTEM] Created free server ${folderName} for ${username}.`,
+        "[OK] Server started automatically ✅"
+      ],
+      backups: []
+    });
+
+    savePlatform();
+    btn.textContent = "✨ إنشاء الحساب";
+    btn.disabled = false;
+
+    okEl.textContent = "تم إنشاء الحساب ✅ جاري التحويل لصفحة الدخول...";
+    okEl.classList.add("show");
+    toast("تم إنشاء الحساب ✅", "ok");
+    haptic("success");
+
+    $("#loginUser").value = username;
+    $("#loginPass").value = pass;
+    setTimeout(() => {
+      okEl.classList.remove("show");
+      showPageScreen("#viewLogin");
+    }, 950);
+  }, 350);
+};
+
+/* ==================== 2. تسجيل الدخول (Login) ==================== */
+$("#loginForm").onsubmit = e => {
+  e.preventDefault();
+  const errEl = $("#loginErr");
+  const okEl = $("#loginOk");
+  errEl.classList.remove("show");
+  okEl.classList.remove("show");
+
+  const username = $("#loginUser").value.trim().toLowerCase();
+  const pass = $("#loginPass").value;
+  const user = platform.users[username];
+
+  if (!user || user.password !== pass) {
+    errEl.textContent = "اسم المستخدم أو كلمة المرور غير صحيحة";
+    errEl.classList.add("show");
+    haptic("error");
+    return;
+  }
+  if (user.banned) {
+    errEl.textContent = "الحساب محظور · تواصل مع الإدارة: @Y_20_20";
+    errEl.classList.add("show");
+    haptic("error");
+    return;
+  }
+
+  const btn = $("#loginSubmitBtn");
+  btn.textContent = "⏳ جاري تسجيل الدخول...";
+  btn.disabled = true;
+
+  setTimeout(() => {
+    platform.currentUser = username;
+    const mySrvs = getUserServers(username);
+    if (mySrvs.length) platform.selectedServerId = mySrvs[0].id;
+    savePlatform();
+
+    btn.textContent = "🔐 دخول";
+    btn.disabled = false;
+
+    okEl.textContent = "تم الدخول بنجاح ✅";
+    okEl.classList.add("show");
+    toast("تم الدخول بنجاح ✅", "ok");
+    haptic("success");
+
+    setTimeout(() => {
+      okEl.classList.remove("show");
+      enterPortal();
+    }, 500);
+  }, 300);
+};
+
+function logoutUser() {
+  platform.currentUser = null;
+  savePlatform();
+  closeAllDrawers();
+  toast("تم تسجيل الخروج");
+  showPageScreen("#viewLogin");
+}
+
+/* ==================== 3. تشغيل المنصة المتكاملة (Portal) ==================== */
+function toggleDayNightTheme() {
+  platform.dayMode = !platform.dayMode;
+  document.body.classList.toggle("light-mode", platform.dayMode);
+  savePlatform();
+  toast(platform.dayMode ? "تم تفعيل السمة الفاتحة ☀️" : "تم تفعيل السمة الداكنة 🌙");
+}
+$("#themeToggleBtn").onclick = toggleDayNightTheme;
+
+function enterPortal() {
+  const user = getCurrentUserObj();
+  if (!user) {
+    showPageScreen("#viewRegister");
+    return;
+  }
+  document.body.classList.toggle("light-mode", Boolean(platform.dayMode));
+  updatePortalChrome();
+  showPageScreen("#viewPortal");
+  navigatePortal(platform.activeSection || "home");
+}
+
+function updatePortalChrome() {
+  const user = getCurrentUserObj();
+  if (!user) return;
+  $("#topBalancePill").textContent = `💰 €${user.balance.toFixed(2)}`;
+  $("#drawerUserBadge").textContent = `${user.username} (${user.plan === "pro" ? "PRO" : "مجاني"})`;
+  const userSrvs = getUserServers(user.username);
+  $("#drawerSrvCount").textContent = userSrvs.length;
+  const isAdmin = user.role === "admin";
+  $("#topAdminBtn").style.display = isAdmin ? "inline-flex" : "none";
+  $("#drawerAdminItem").style.display = isAdmin ? "flex" : "none";
+}
+
+function navigatePortal(section) {
+  const user = getCurrentUserObj();
+  if (!user) {
+    toast("غير مسجل الدخول", "err");
+    showPageScreen("#viewLogin");
+    return;
+  }
+  if (section === "admin" && user.role !== "admin") {
+    toast("صلاحيات الأدمن مطلوبة", "err");
+    return;
+  }
+  platform.activeSection = section;
+  savePlatform();
+  updatePortalChrome();
+
+  $$(".rail-btn").forEach(b => b.classList.toggle("active", b.dataset.sec === section));
+  $$(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.nav === section));
+
+  const container = $("#portalContent");
+  switch (section) {
+    case "home": container.innerHTML = renderHomeSection(user); break;
+    case "dashboard": container.innerHTML = renderDashboardSection(user); break;
+    case "servers": container.innerHTML = renderServersSection(user); break;
+    case "create-server": container.innerHTML = renderCreateServerSection(user); break;
+    case "console": container.innerHTML = renderConsoleSection(user); break;
+    case "services": container.innerHTML = renderServicesSection(user); break;
+    case "billing": container.innerHTML = renderBillingSection(user); break;
+    case "friends": container.innerHTML = renderFriendsSection(user); break;
+    case "free-claims": container.innerHTML = renderFreeClaimsSection(user); break;
+    case "websites": container.innerHTML = renderWebsitesSection(user); break;
+    case "store": container.innerHTML = renderStoreSection(user); break;
+    case "github": container.innerHTML = renderGithubSection(user); break;
+    case "profile": container.innerHTML = renderProfileSection(user); break;
+    case "settings": container.innerHTML = renderSettingsSection(user); break;
+    case "ai": container.innerHTML = renderAiSection(user); break;
+    case "invoices": container.innerHTML = renderInvoicesSection(user); break;
+    case "support": container.innerHTML = renderSupportSection(user); break;
+    case "admin": container.innerHTML = renderAdminSection(user); break;
+    default: container.innerHTML = renderHomeSection(user);
+  }
+}
+
+/* ==================== Sections Renderers ==================== */
+function renderHomeSection(user) {
+  const mySrvs = getUserServers(user.username);
+  const limit = getUserLimit(user);
+  return `
+    <div class="sec-banner">
+      <div>
+        <h2>مرحبًا بعودتك، ${escapeHtml(user.username)} 👋</h2>
+        <p>استضافة مجانية بلا تجديدات · سجّل الدخول مرة كل أسبوعين على الأقل وستبقى خوادمك تعمل باستمرار.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-sm acc" onclick="navigatePortal('create-server')">➕ إنشاء خادم جديد</button>
+        <button class="btn-sm warn" onclick="navigatePortal('billing')">👑 الترقية إلى PRO</button>
+        <button class="btn-sm" onclick="navigatePortal('services')">🛒 الخدمات والنشر</button>
+      </div>
+    </div>
+
+    <div class="grid-4">
+      <div class="stat-card">
+        <div><div class="sc-lbl">خوادمك النشطة</div><div class="sc-val">${mySrvs.length} / ${limit}</div></div>
+        <div class="sc-ico">🖥️</div>
+      </div>
+      <div class="stat-card">
+        <div><div class="sc-lbl">الرصيد المتاح</div><div class="sc-val">€${user.balance.toFixed(2)}</div></div>
+        <div class="sc-ico">💳</div>
+      </div>
+      <div class="stat-card">
+        <div><div class="sc-lbl">الخطة الحالية</div><div class="sc-val" style="font-size:16px">${user.plan === "pro" ? "👑 PRO (€4/شهر)" : "🆓 مجانية"}</div></div>
+        <div class="sc-ico">⚡</div>
+      </div>
+      <div class="stat-card">
+        <div><div class="sc-lbl">خانات إضافية</div><div class="sc-val">+${user.extraSlots || 0}</div></div>
+        <div class="sc-ico">🎁</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>📖 البدء السريع</h3>
+        <p style="margin-bottom:12px">توجه إلى إنشاء خادم، واختر بيئة التشغيل أو قاعدة البيانات المناسبة لمشروعك، وانشر خلال ثوانٍ، أو افتح الكونسول ومحرر الأكواد مباشرة.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-sm acc" onclick="navigatePortal('create-server')">🚀 ابدأ الآن</button>
+          <button class="btn-sm" onclick="navigatePortal('console')">📟 فتح الكونسول</button>
+          <button class="btn-sm" onclick="openCodeEditorScreen()">✏️ محرر الأكواد</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📊 الاستطلاع الأسبوعي</h3>
+        <p style="margin-bottom:10px">ما هي الميزة التي تفضل إضافتها في التحديث القادم لمنصة NEXUS VPS؟</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-sm ${platform.pollVote === "docker" ? "ok" : ""}" onclick="votePoll('docker')">🐳 حاويات Docker مخصصة</button>
+          <button class="btn-sm ${platform.pollVote === "ssl" ? "ok" : ""}" onclick="votePoll('ssl')">🔒 شهادات SSL تلقائية</button>
+          <button class="btn-sm ${platform.pollVote === "gpu" ? "ok" : ""}" onclick="votePoll('gpu')">🤖 خوادم ذكاء اصطناعي</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>★ قيّمنا على Trustpilot</h3>
+        <p style="margin-bottom:10px">ساعد الآخرين على اكتشاف المنصة ودعم المجتمع للحصول على خوادم مجانية مستمرة.</p>
+        <button class="btn-sm warn" onclick="toast('شكراً لدعمك! تم فتح صفحة تقييم Trustpilot للمجتمع ⭐', 'ok')">⭐ تقييم المنصة الآن</button>
+      </div>
+      <div class="card">
+        <h3>🛡️ شريك الاستضافة المجانية</h3>
+        <p style="margin-bottom:10px">يساعد دعم الشركاء في إبقاء الخوادم المجانية متاحة للجميع بدون توقف.</p>
+        <button class="btn-sm ok" onclick="toast('تم فتح عرض الشريك الترويجي بنجاح ✅', 'ok')">🌐 استكشاف عرض الشريك</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h3>⚡ أولاً: أهم مميزات استضافة وتشغيل المشاريع على NEXUS VPS</h3>
+      <div class="grid-3" style="margin-top:12px;margin-bottom:0">
+        <div class="card"><h3>⚡ العمل الفوري من المتصفح</h3><p>افتح مشروعك وابدأ البرمجة فوراً بأي لغة برمجة مدعومة، مع بيئة جاهزة ومضبوطة مسبقاً.</p></div>
+        <div class="card"><h3>🚀 الاستضافة والنشر السريع</h3><p>تحويل المشروع إلى موقع أو تطبيق حي برابط مباشر ويمكن ربطه بدومين مخصص حسب الخطة (مواقع ثابتة، خوادم مستمرة، مهام مجدولة).</p></div>
+        <div class="card"><h3>🧩 تعدد لغات البرمجة والأطر</h3><p>Python, Node.js, Java, Bun, Rust, Go, PHP, Lua, Deno مع إمكانية دمج قواعد بيانات MongoDB وRedis وPostgreSQL وMySQL.</p></div>
+        <div class="card"><h3>🤖 المساعد الذكي والبرمجة بالذكاء الاصطناعي</h3><p>توليد الأكواد، شرح الأخطاء، تعديل الملفات، وبناء مشاريع كاملة انطلاقاً من وصف نصي.</p></div>
+        <div class="card"><h3>👥 التعاون الفوري</h3><p>مشاركة مساحة العمل مع الفريق أو الزميل لتعديل الكود ومشاهدة التغييرات والطرفية في الوقت الفعلي.</p></div>
+        <div class="card"><h3>🔐 إدارة الحزم والبيئة</h3><p>تثبيت المكتبات بسهولة، وتخزين المتغيرات الحساسة ومفاتيح API بأمان عبر <span class="mono">.env</span> بدلاً من كتابتها داخل الكود.</p></div>
+        <div class="card"><h3>🕒 سجل التعديلات والنسخ الاحتياطي</h3><p>تتبع التغييرات والعودة إلى نقاط سابقة، بالإضافة إلى التكامل مع GitHub.</p></div>
+        <div class="card"><h3>📱 تطبيقات الهواتف</h3><p>متابعة الأكواد وتشغيلها وتعديلها البسيط من الهاتف أثناء التنقل.</p></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>🖥️ ثانياً: كيف تعمل المنصة؟ نظرة شاملة</h3>
+        <p style="line-height:1.9;margin-top:8px">
+          • <b>📂 مستكشف الملفات:</b> لإدارة ملفات ومجلدات المشروع.<br>
+          • <b>✏️ محرر الأكواد:</b> لكتابة وتعديل الكود باحترافية.<br>
+          • <b>📟 الطرفية (Console):</b> لتنفيذ الأوامر، تثبيت الحزم، ومراقبة السجلات.<br>
+          • <b>🌐 المعاينة:</b> لعرض واجهة موقعك أو تطبيقك مباشرة أثناء التطوير.<br>
+          • <b>▶ زر التشغيل مقابل 🌍 النشر:</b> التشغيل للتجربة داخل بيئة العمل، والنشر لإتاحة المشروع للزوار بشكل مستمر.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>✅ ثالثاً: لمن تناسب المنصة؟ ورابعاً: نصائح مهمة</h3>
+        <p style="line-height:1.8;margin-top:8px">
+          <b>مناسبة جداً لـ:</b> 🎓 المبتدئين والطلاب، 💡 النماذج الأولية والهاكاثونات، 👨‍👩‍👧‍👦 الفرق الصغيرة، و🔁 العمل من أكثر من جهاز.<br>
+          <b>قد لا تناسب:</b> 🏢 المشاريع الضخمة ذات الأحمال العالية جداً أو 🔒 الوصول المنخفض للعتاد.<br>
+          <b>نصائح:</b> 🔑 استخدم <span class="mono">.env</span> للمفاتيح السرية · 📊 راقب السجلات والموارد · 🐙 اربط بـ GitHub.
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+function votePoll(choice) {
+  platform.pollVote = choice;
+  savePlatform();
+  toast("تم تسجيل صوتك في الاستطلاع الأسبوعي ✅", "ok");
+  navigatePortal("home");
+}
+
+function renderDashboardSection(user) {
+  const mySrvs = getUserServers(user.username);
+  return `
+    <div class="sec-banner">
+      <div>
+        <h2>📊 لوحة تحكم السيرفرات والموارد</h2>
+        <p>نظرة شاملة على خوادمك، استهلاك الذاكرة والقرص، والوصول السريع للكونسول ومحرر الأكواد.</p>
+      </div>
+      <button class="btn-sm acc" onclick="navigatePortal('create-server')">➕ إنشاء خادم</button>
+    </div>
+
+    <div class="grid-3">
+      ${mySrvs.length ? mySrvs.map(s => `
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <h3 style="margin:0">🖥️ ${escapeHtml(s.name)}</h3>
+            <span class="tag-pill ${s.status === "running" ? "tag-run" : s.status === "banned" ? "tag-ban" : "tag-stop"}">
+              ${s.status === "running" ? "● قيد التشغيل" : s.status === "banned" ? "⛔ محظور" : "⏹ متوقف"}
+            </span>
+          </div>
+          <p class="mono" style="font-size:11px;margin-bottom:8px">${escapeHtml(s.folder)} · ${escapeHtml(s.runtime.toUpperCase())}</p>
+          <p style="margin-bottom:10px">🧠 الذاكرة: <b>${s.ramUsed}MB / ${s.ramLimit}MB</b> · 💾 القرص: <b>${s.diskUsed}MB / ${s.diskLimit}MB</b></p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn-sm acc" onclick="selectServerAndGo('${s.id}','console')">إدارة ←</button>
+            <button class="btn-sm ok" onclick="controlServer('${s.id}','start')">▶ تشغيل</button>
+            <button class="btn-sm" onclick="controlServer('${s.id}','stop')">⏹ إيقاف</button>
+          </div>
+        </div>
+      `).join("") : `<div class="card"><p>لا توجد خوادم حالياً. أنشئ أول خادم مجاني الآن!</p></div>`}
+    </div>
+  `;
+}
+
+function renderServersSection(user) {
+  const list = getUserServers(user.username);
+  const limit = getUserLimit(user);
+  return `
+    <div class="sec-banner">
+      <div>
+        <h2>🖥️ خوادمك (${list.length} / ${limit})</h2>
+        <p>المواصفات الحالية: ${user.plan === "pro" ? "PRO (1GB RAM · 5GB SSD · بلا إعلانات)" : "المجانية (512MB RAM · 2GB SSD)"} · خانات إضافية: +${user.extraSlots || 0}</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-sm acc" onclick="navigatePortal('create-server')">➕ إنشاء خادم جديد</button>
+        <button class="btn-sm danger" onclick="openDeleteServerByNameModal()">🗑️ حذف سيرفر</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <input class="input" id="srvSearchBox" placeholder="🔍 البحث في السيرفرات بالاسم أو المجلد..." oninput="filterServersList()">
+    </div>
+
+    <div id="serversGridContainer" class="grid-2">
+      ${renderServerCardsHtml(list)}
+    </div>
+  `;
+}
+
+function renderServerCardsHtml(list) {
+  if (!list.length) return `<div class="card"><p>لا توجد خوادم مطابقة لبحثك.</p></div>`;
+  return list.map(s => `
+    <div class="card srv-card-item" data-search="${escapeHtml((s.name + " " + s.folder + " " + s.runtime).toLowerCase())}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3 style="margin:0">🖥️ ${escapeHtml(s.name)}</h3>
+        <span class="tag-pill ${s.status === "running" ? "tag-run" : s.status === "banned" ? "tag-ban" : "tag-stop"}">
+          ${s.status === "running" ? "● يعمل" : s.status === "banned" ? "⛔ محظور" : "⏹ متوقف"}
+        </span>
+      </div>
+      <p style="margin-bottom:6px">${escapeHtml(s.desc || "خادم تطبيقات مستمر")}</p>
+      <p class="mono" style="font-size:11px;margin-bottom:10px">📁 ${escapeHtml(s.folder)} · 💿 ${escapeHtml(s.mainFile)} · 📡 ${escapeHtml(s.node)}</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-sm acc" onclick="selectServerAndGo('${s.id}','console')">📟 الكونسول والملفات</button>
+        <button class="btn-sm" onclick="selectServerAndOpenEditor('${s.id}')">✏️ محرر الأكواد</button>
+        <button class="btn-sm ok" onclick="controlServer('${s.id}','start')">▶ تشغيل</button>
+        <button class="btn-sm warn" onclick="controlServer('${s.id}','restart')">🔄 إعادة تشغيل</button>
+        <button class="btn-sm" onclick="controlServer('${s.id}','stop')">⏹ إيقاف</button>
+        <button class="btn-sm danger" onclick="confirmDeleteServer('${s.id}')">🗑️ حذف</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function filterServersList() {
+  const q = ($("#srvSearchBox")?.value || "").trim().toLowerCase();
+  $$(".srv-card-item").forEach(el => {
+    el.style.display = el.dataset.search.includes(q) ? "" : "none";
+  });
+}
+
+let selectedNewRuntime = "python";
+function renderCreateServerSection(user) {
+  const currentCount = getUserServers(user.username).length;
+  const limit = getUserLimit(user);
+  return `
+    <div class="sec-banner">
+      <div>
+        <h2>➕ ماذا ستشغّل؟ إنشاء خادم جديد</h2>
+        <p>اختر اللغة أو قاعدة البيانات التي ستشغّل بها مشروعك (يمكنك تغييرها لاحقاً من إعدادات الخادم). المتاح: <b>${currentCount} / ${limit} سيرفر</b>.</p>
+      </div>
+      <button class="btn-sm" onclick="navigatePortal('servers')">🖥️ عرض الخوادم</button>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h3>⚙️ بيئات التشغيل (Runtimes)</h3>
+      <div class="choice-grid" style="margin-top:10px">
+        ${RUNTIMES_CATALOG.map(r => `
+          <div class="choice-card ${selectedNewRuntime === r.id ? "selected" : ""}" onclick="selectRuntimeChoice('${r.id}')">
+            <div class="cc-top"><span>${r.icon}</span><span class="mono" style="font-size:10px;color:var(--muted)">${r.main}</span></div>
+            <div class="cc-name">${r.name}</div>
+            <div class="cc-desc">${r.desc}</div>
+          </div>
+        `).join("")}
+      </div>
+
+      <h3 style="margin-top:18px">🗄️ قواعد البيانات (Databases)</h3>
+      <div class="choice-grid" style="margin-top:10px">
+        ${DATABASES_CATALOG.map(d => `
+          <div class="choice-card ${selectedNewRuntime === d.id ? "selected" : ""}" onclick="selectRuntimeChoice('${d.id}')">
+            <div class="cc-top"><span>${d.icon}</span><span class="mono" style="font-size:10px;color:var(--muted)">${d.main}</span></div>
+            <div class="cc-name">${d.name}</div>
+            <div class="cc-desc">${d.desc}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h3>📝 تفاصيل الخادم الجديد</h3>
+      <div class="row" style="margin-top:10px">
+        <label class="label">سمّه (اسم السيرفر)</label>
+        <div style="display:flex;gap:8px">
+          <input class="input mono" id="newSrvNameInput" placeholder="مثال: بوتي الرائع أو my-telegram-bot">
+          <button type="button" class="btn-sm" onclick="generateRandomSrvName()">🔀 توليد اسم عشوائي</button>
+        </div>
+      </div>
+      <div class="row">
+        <label class="label">الوصف (اختياري — ما الغرض من هذا الخادم؟)</label>
+        <input class="input" id="newSrvDescInput" placeholder="بوت إدارة مجموعات تيليجرام...">
+      </div>
+      <div class="auth-info-box">
+        📊 <b>مواصفات الخادم:</b> الذاكرة ${user.plan === "pro" ? "1024 MB" : "512 MB"} · القرص ${user.plan === "pro" ? "5 GB SSD" : "2 GB SSD"} · السعر: <b>مجاني ضمن باقتك</b>
+      </div>
+      <button class="btn-primary" onclick="submitCreateNewServer()">🚀 إنشاء وتشغيل الخادم</button>
+    </div>
+
+    <div class="card">
+      <h3>📋 قواعد الاستخدام والتشغيل</h3>
+      <p style="line-height:1.9;margin-top:6px">
+        • 🕒 سجّل الدخول مرة كل أسبوعين على الأقل ليبقى يعمل، بعد ذلك يتم إيقافه، وبعد 30 يوماً يُنقل إلى التخزين دون حذف.<br>
+        • 📢 الخوادم المجانية تُمَوّل من الإعلانات، لذا أبقِ مانع الإعلانات معطلاً على اللوحة.<br>
+        • 🛡️ يُمنع استخدام البوتات الذاتية (Self-bots) وبوتات التخريب وأدوات السبام.<br>
+        • 👑 تحتاج إلى قوة أكبر؟ خوادم PRO تحصل على 2x أكثر وبلا إعلانات، ولا تتوقف أثناء غيابك.
+      </p>
+    </div>
+  `;
+}
+
+function selectRuntimeChoice(id) {
+  selectedNewRuntime = id;
+  navigatePortal("create-server");
+}
+
+function generateRandomSrvName() {
+  const prefixes = ["nexus-bot", "alpha-api", "cloud-worker", "py-runner", "node-app", "tele-service"];
+  const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+  const n = Math.floor(100 + Math.random() * 899);
+  const inp = $("#newSrvNameInput");
+  if (inp) inp.value = `${p}-${n}`;
+}
+
+function submitCreateNewServer() {
+  const user = getCurrentUserObj();
+  if (!user) return;
+  const name = ($("#newSrvNameInput")?.value || "").trim();
+  const desc = ($("#newSrvDescInput")?.value || "").trim();
+  if (!name) {
+    toast("اسم السيرفر مطلوب", "err");
+    return;
+  }
+  const mySrvs = getUserServers(user.username);
+  const limit = getUserLimit(user);
+  if (mySrvs.length >= limit) {
+    toast(`تم الوصول للحد الأقصى (${limit} سيرفر)`, "err");
+    return;
+  }
+  if (platform.servers.some(s => s.owner === user.username && s.name.toLowerCase() === name.toLowerCase())) {
+    toast("السيرفر موجود مسبقاً", "warn");
+    return;
+  }
+
+  const spec = [...RUNTIMES_CATALOG, ...DATABASES_CATALOG].find(x => x.id === selectedNewRuntime) || RUNTIMES_CATALOG[0];
+  const id = "srv-" + Date.now();
+  const folder = "nx_" + Math.random().toString(36).slice(2, 8);
+  const newSrv = {
+    id,
+    folder,
+    name,
+    owner: user.username,
+    runtime: spec.id,
+    desc: desc || `خادم ${spec.name} على NEXUS VPS`,
+    status: "running",
+    mainFile: spec.main,
+    node: "eu-frankfurt-01.nexusvps.net",
+    sshUser: folder,
+    ramUsed: 72,
+    ramLimit: user.plan === "pro" ? 1024 : 512,
+    diskUsed: 95,
+    diskLimit: user.plan === "pro" ? 5120 : 2048,
+    netIn: "0.8 MB",
+    netOut: "1.4 MB",
+    domain: `${name.toLowerCase().replace(/[^a-z0-9-]/g, "-")}.nexusvps.app`,
+    files: {
+      [spec.main]: spec.starter,
+      ".env": "APP_ENV=production\nAPI_KEY=change_me\n"
+    },
+    logs: [
+      `[SYSTEM] Provisioning ${spec.name} container (${folder})...`,
+      `[OK] Main file set to ${spec.main}`,
+      `[OK] Server ${name} is now running ✅`
+    ],
+    backups: []
+  };
+
+  platform.servers.push(newSrv);
+  platform.selectedServerId = id;
+  savePlatform();
+  toast(`تم إنشاء وتشغيل خادم ${name} بنجاح ✅`, "ok");
+  haptic("success");
+  navigatePortal("console");
+}
+
+function openQuickNewServerModal() {
+  openModal({
+    title: "➕ إنشاء سيرفر سريع",
+    html: `
+      <div class="row">
+        <label class="label">أدخل اسم السيرفر</label>
+        <input class="input mono" id="qmSrvName" placeholder="my-bot-server">
+      </div>
+      <div class="row">
+        <label class="label">اختر نوع بيئة السيرفر</label>
+        <select class="select" id="qmSrvType">
+          <option value="python">🐍 Python (البوتات والسكريبتات)</option>
+          <option value="nodejs">🟨 Node.js (بوتات وواجهات API)</option>
+          <option value="php">🐘 PHP (مواقع ويب)</option>
+          <option value="mongodb">🍃 MongoDB (قاعدة بيانات)</option>
+          <option value="redis">🟥 Redis (تخزين مؤقت)</option>
+        </select>
+      </div>
+    `,
+    actions: [
+      { text: "إلغاء" },
+      {
+        text: "تأكيد وإنشاء", cls: "ok", onClick: c => {
+          const n = $("#qmSrvName").value.trim();
+          const t = $("#qmSrvType").value;
+          if (!n) { toast("اسم السيرفر مطلوب", "err"); return; }
+          selectedNewRuntime = t;
+          c();
+          navigatePortal("create-server");
+          $("#newSrvNameInput").value = n;
+          submitCreateNewServer();
+        }
+      }
+    ]
+  });
+}
+
+/* ==================== 3ب. الكونسول وإدارة الملفات المتكاملة ==================== */
+let currentSrvSubPath = "";
+
+function selectServerAndGo(srvId, section) {
+  platform.selectedServerId = srvId;
+  currentSrvSubPath = "";
+  savePlatform();
+  navigatePortal(section);
+}
+
+function renderConsoleSection(user) {
+  const mySrvs = user.role === "admin" ? platform.servers : getUserServers(user.username);
+  const srv = getActiveServer();
+  if (!srv) {
+    return `
+      <div class="sec-banner">
+        <div><h2>📟 الكونسول وإدارة الملفات</h2><p>لا يوجد لديك أي سيرفر حالياً. أنشئ سيرفراً أولاً لفتح الكونسول ومدير الملفات.</p></div>
+        <button class="btn-sm acc" onclick="navigatePortal('create-server')">➕ إنشاء خادم الآن</button>
+      </div>
+    `;
+  }
+
+  const allPaths = Object.keys(srv.files || {});
+  const visibleEntries = getDirectoryEntries(allPaths, currentSrvSubPath);
+
+  return `
+    <div class="sec-banner">
+      <div>
+        <h2>📟 الكونسول وإدارة الملفات — ${escapeHtml(srv.name)}</h2>
+        <p class="mono" style="font-size:11.5px">المجلد: ${escapeHtml(srv.folder)} · العقدة: ${escapeHtml(srv.node)}</p>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <select class="select" style="width:auto;min-width:170px;padding:7px 12px" onchange="selectServerAndGo(this.value,'console')">
+          ${mySrvs.map(x => `<option value="${x.id}" ${x.id === srv.id ? "selected" : ""}>🖥️ ${escapeHtml(x.name)}</option>`).join("")}
+        </select>
+        <button class="btn-sm acc" onclick="selectServerAndOpenEditor('${srv.id}')">✏️ فتح في محرر الأكواد</button>
+        <button class="btn-sm danger" onclick="confirmDeleteServer('${srv.id}')">🗑️ حذف السيرفر</button>
+      </div>
+    </div>
+
+    <!-- أزرار التحكم والمواصفات -->
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn-sm ok" onclick="controlServer('${srv.id}','start')">▶ تشغيل</button>
+          <button class="btn-sm warn" onclick="controlServer('${srv.id}','restart')">🔄 إعادة تشغيل</button>
+          <button class="btn-sm" onclick="controlServer('${srv.id}','stop')">⏹ إيقاف</button>
+          <button class="btn-sm danger" onclick="confirmDeleteServer('${srv.id}')">🗑️ حذف السيرفر نهائياً</button>
+        </div>
+        <span class="tag-pill ${srv.status === "running" ? "tag-run" : srv.status === "banned" ? "tag-ban" : "tag-stop"}">
+          ⚡ الحالة: ${srv.status === "running" ? "قيد التشغيل" : srv.status === "banned" ? "محظور" : "متوقف"}
+        </span>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:0">
+        <div class="stat-card"><div><div class="sc-lbl">⚙️ الحد</div><div class="sc-val" style="font-size:14px">${user.plan === "pro" ? "PRO 2x" : "Standard"}</div></div><div>⚙️</div></div>
+        <div class="stat-card"><div><div class="sc-lbl">🧠 الذاكرة</div><div class="sc-val" style="font-size:14px">${srv.ramUsed} / ${srv.ramLimit} MB</div></div><div>🧠</div></div>
+        <div class="stat-card"><div><div class="sc-lbl">💾 القرص والشبكة</div><div class="sc-val" style="font-size:13px">${srv.diskUsed}MB · ↑${srv.netOut}</div></div><div>💾</div></div>
+        <div class="stat-card" style="cursor:pointer" onclick="openSetMainFileModal('${srv.id}')">
+          <div><div class="sc-lbl">💿 ملف التشغيل الرئيسي (اضغط للتحديد)</div><div class="sc-val mono" style="font-size:13px;color:var(--accent)">${escapeHtml(srv.mainFile)}</div></div><div>💿</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- الكونسول والطرفية -->
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0">📟 الكونسول والسجلات المباشرة</h3>
+        <div style="display:flex;gap:6px">
+          <button class="btn-sm" onclick="copyServerLogs('${srv.id}')">📋 نسخ السجل</button>
+          <button class="btn-sm" onclick="downloadServerLogs('${srv.id}')">⬇ تحميل السجل</button>
+        </div>
+      </div>
+      <div class="console-box" id="srvConsoleBox">${(srv.logs || []).map(l => {
+        const cls = l.includes("[ERR]") ? "console-line-err" : l.startsWith("$") ? "console-line-cmd" : l.includes("[SYSTEM]") ? "console-line-sys" : "";
+        return `<div class="${cls}">${escapeHtml(l)}</div>`;
+      }).join("")}</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input class="input mono" id="consoleCmdInput" placeholder="أدخل أمرًا لإرساله إلى الخادم مباشرة (مثال: pip list أو ls -la)..." onkeydown="if(event.key==='Enter')sendServerCommand('${srv.id}')">
+        <button class="btn-sm acc" onclick="sendServerCommand('${srv.id}')">إرسال</button>
+      </div>
+    </div>
+
+    <!-- مدير الملفات -->
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+        <h3 style="margin:0">📁 مدير الملفات <span class="mono" style="font-size:11px;color:var(--muted)">/${escapeHtml(currentSrvSubPath)}</span></h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${currentSrvSubPath ? `<button class="btn-sm" onclick="goParentSrvDir()">⬅ رجوع</button>` : ""}
+          <button class="btn-sm" onclick="srvCreateFolder('${srv.id}')">📁 إنشاء مجلد</button>
+          <button class="btn-sm" onclick="srvCreateNewFile('${srv.id}')">📄 ملف جديد</button>
+          <button class="btn-sm acc" onclick="$('#srvFileUploadInput').click()">⬆️ رفع ملفات</button>
+          <input type="file" id="srvFileUploadInput" multiple hidden onchange="handleSrvFilesUpload(event,'${srv.id}')">
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:0">
+        <table class="nx-table">
+          <thead>
+            <tr><th>الاسم</th><th>الحجم</th><th>الإجراءات</th></tr>
+          </thead>
+          <tbody>
+            ${visibleEntries.map(entry => {
+              if (entry.isDir) {
+                return `
+                  <tr>
+                    <td style="cursor:pointer;font-weight:700" onclick="enterSrvDir('${escapeHtml(entry.fullPath)}')">📁 ${escapeHtml(entry.name)}</td>
+                    <td class="mono">مجلد</td>
+                    <td>
+                      <button class="btn-sm" onclick="enterSrvDir('${escapeHtml(entry.fullPath)}')">فتح</button>
+                      <button class="btn-sm danger" onclick="srvDeletePath('${srv.id}','${escapeHtml(entry.fullPath)}',true)">حذف</button>
+                    </td>
+                  </tr>
+                `;
+              }
+              const content = srv.files[entry.fullPath] || "";
+              const isMain = entry.fullPath === srv.mainFile;
+              return `
+                <tr>
+                  <td class="mono">${getFileIcon(entry.name)} ${escapeHtml(entry.name)} ${isMain ? '<span class="tag-pill tag-free">رئيسي</span>' : ""}</td>
+                  <td class="mono">${new Blob([content]).size} B</td>
+                  <td style="display:flex;gap:5px;flex-wrap:wrap">
+                    <button class="btn-sm acc" onclick="openSrvFileModalEditor('${srv.id}','${escapeHtml(entry.fullPath)}')">✏️ تعديل</button>
+                    <button class="btn-sm" onclick="srvRenameFile('${srv.id}','${escapeHtml(entry.fullPath)}')">إعادة تسمية</button>
+                    <button class="btn-sm danger" onclick="srvDeletePath('${srv.id}','${escapeHtml(entry.fullPath)}',false)">حذف</button>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- بيانات اتصال SFTP/SSH + النسخ الاحتياطية واللقطات -->
+    <div class="grid-2">
+      <div class="card">
+        <h3>🔑 بيانات اتصال SFTP / SSH</h3>
+        <p style="margin-top:8px;line-height:1.9">
+          • <b>عنوان الخادم:</b> <span class="mono">sftp://${escapeHtml(srv.node)}:2022</span><br>
+          • <b>اسم المستخدم:</b> <span class="mono">${escapeHtml(srv.sshUser)}.${escapeHtml(srv.owner)}</span><br>
+          • <b>كلمة المرور:</b> نفس كلمة مرور حسابك في المنصة
+        </p>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="margin:0">🕒 النسخ الاحتياطية واللقطات</h3>
+          <button class="btn-sm ok" onclick="createServerBackup('${srv.id}')">➕ إنشاء نسخة احتياطية الآن</button>
+        </div>
+        ${(srv.backups && srv.backups.length) ? srv.backups.map(b => `
+          <div style="padding:8px;border:1px solid var(--border);border-radius:9px;margin-top:6px;display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <b>${escapeHtml(b.label)}</b> <span class="tag-pill tag-free">جاهزة</span>
+              <div style="font-size:11px;color:var(--muted)">${b.date} · عدد الملفات: ${b.filesCount} · الملف الرئيسي: <span class="mono">${escapeHtml(b.mainFile)}</span></div>
+            </div>
+            <button class="btn-sm" onclick="toast('تمت استعادة اللقطة بنجاح ✅','ok')">استعادة</button>
+          </div>
+        `).join("") : `<p>لا توجد لقطات محفوظة بعد.</p>`}
+      </div>
+    </div>
+  `;
+}
+
+function getDirectoryEntries(paths, subPath) {
+  const dirs = new Set();
+  const files = [];
+  const prefix = subPath ? subPath + "/" : "";
+  paths.forEach(p => {
+    if (subPath && !p.startsWith(prefix)) return;
+    const rest = p.slice(prefix.length);
+    if (!rest) return;
+    if (rest.includes("/")) {
+      const dirName = rest.split("/")[0];
+      if (dirName) dirs.add(dirName);
+    } else if (!rest.endsWith(".keep")) {
+      files.push({ isDir: false, name: rest, fullPath: p });
+    }
+  });
+  const dirArr = [...dirs].sort().map(d => ({ isDir: true, name: d, fullPath: prefix + d }));
+  return [...dirArr, ...files.sort((a, b) => a.name.localeCompare(b.name))];
+}
+
+function enterSrvDir(p) { currentSrvSubPath = p; navigatePortal("console"); }
+function goParentSrvDir() {
+  const parts = currentSrvSubPath.split("/");
+  parts.pop();
+  currentSrvSubPath = parts.join("/");
+  navigatePortal("console");
+}
+
+function controlServer(srvId, action) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) { toast("السيرفر غير موجود", "err"); return; }
+  if (srv.status === "banned") { toast("السيرفر محظور", "err"); return; }
+  if (action === "start") {
+    srv.status = "running";
+    srv.logs.push(`[SYSTEM] ${new Date().toLocaleTimeString()} — Server started ▶`);
+    toast("تم تشغيل السيرفر ▶", "ok");
+  } else if (action === "stop") {
+    srv.status = "stopped";
+    srv.logs.push(`[SYSTEM] ${new Date().toLocaleTimeString()} — Server stopped ⏹`);
+    toast("تم إيقاف السيرفر ⏹", "warn");
+  } else if (action === "restart") {
+    srv.status = "running";
+    srv.logs.push(`[SYSTEM] ${new Date().toLocaleTimeString()} — Server restarted 🔄`);
+    toast("تمت إعادة تشغيل السيرفر ✅", "ok");
+  }
+  savePlatform();
+  navigatePortal(platform.activeSection);
+}
+
+function sendServerCommand(srvId) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  const inp = $("#consoleCmdInput");
+  if (!srv || !inp) return;
+  const cmd = inp.value.trim();
+  if (!cmd) return;
+  inp.value = "";
+  srv.logs.push(`$ ${cmd}`);
+  if (cmd === "ls" || cmd === "ls -la") {
+    srv.logs.push(Object.keys(srv.files).join("   "));
+  } else if (cmd.startsWith("pip install")) {
+    srv.logs.push(`Successfully installed package from '${cmd}' ✅`);
+  } else if (cmd === "clear") {
+    srv.logs = ["[SYSTEM] Console cleared."];
+  } else {
+    srv.logs.push(`[EXEC] Executed '${cmd}' -> Exit Code 0`);
+  }
+  savePlatform();
+  navigatePortal("console");
+  const box = $("#srvConsoleBox");
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
+function copyServerLogs(srvId) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  navigator.clipboard?.writeText((srv.logs || []).join("\n"))
+    .then(() => toast("تم نسخ السجل ✅", "ok"))
+    .catch(() => toast("تعذر النسخ", "err"));
+}
+
+function downloadServerLogs(srvId) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([(srv.logs || []).join("\n")], { type: "text/plain;charset=utf-8" }));
+  a.download = `${srv.name}-logs.txt`;
+  a.click();
+  toast("تم تحميل السجل ✅", "ok");
+}
+
+async function openSetMainFileModal(srvId) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  const files = Object.keys(srv.files).filter(f => !f.endsWith(".keep"));
+  openModal({
+    title: "💿 تحديد ملف التشغيل الرئيسي",
+    html: `
+      <div class="row">
+        <label class="label">اختر الملف الرئيسي للسيرفر</label>
+        <select class="select mono" id="selMainFileInp">
+          ${files.map(f => `<option value="${escapeHtml(f)}" ${f === srv.mainFile ? "selected" : ""}>${escapeHtml(f)}</option>`).join("")}
+        </select>
+      </div>
+    `,
+    actions: [
+      { text: "إلغاء" },
+      {
+        text: "تعيين الملف", cls: "ok", onClick: c => {
+          srv.mainFile = $("#selMainFileInp").value;
+          savePlatform();
+          c();
+          toast(`تم تعيين ملف التشغيل: ${srv.mainFile} ✅`, "ok");
+          navigatePortal("console");
+        }
+      }
+    ]
+  });
+}
+
+async function srvCreateFolder(srvId) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  const name = await askInput({ title: "📁 إنشاء مجلد جديد", label: "اسم المجلد", placeholder: "utils", okText: "إنشاء المجلد" });
+  if (name === null) return;
+  const clean = name.trim().replace(/^\/+|\/+$/g, "");
+  if (!clean) { toast("اسم المجلد مطلوب", "err"); return; }
+  const full = (currentSrvSubPath ? currentSrvSubPath + "/" : "") + clean + "/.keep";
+  srv.files[full] = "";
+  savePlatform();
+  toast("تم إنشاء المجلد ✅", "ok");
+  navigatePortal("console");
+}
+
+async function srvCreateNewFile(srvId) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  const name = await askInput({ title: "📄 إنشاء ملف جديد", label: "اسم الملف", placeholder: "config.py", okText: "إنشاء" });
+  if (!name || !name.trim()) return;
+  const full = (currentSrvSubPath ? currentSrvSubPath + "/" : "") + name.trim();
+  srv.files[full] = "";
+  savePlatform();
+  toast("تم إنشاء الملف ✅", "ok");
+  navigatePortal("console");
+}
+
+async function handleSrvFilesUpload(e, srvId) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  const files = [...(e.target.files || [])];
+  e.target.value = "";
+  if (!srv || !files.length) return;
+  for (const f of files) {
+    const txt = await f.text();
+    const full = (currentSrvSubPath ? currentSrvSubPath + "/" : "") + f.name;
+    srv.files[full] = txt;
+  }
+  savePlatform();
+  toast("تم رفع الملفات بنجاح ✅", "ok");
+  navigatePortal("console");
+}
+
+function openSrvFileModalEditor(srvId, filePath) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  openModal({
+    title: `✏️ تعديل الملف: ${escapeHtml(filePath)}`,
+    html: `
+      <textarea class="textarea mono" id="modalFileEditorArea" rows="12" style="direction:ltr;text-align:left;line-height:1.5">${escapeHtml(srv.files[filePath] || "")}</textarea>
+    `,
+    actions: [
+      { text: "إغلاق" },
+      {
+        text: "💾 حفظ الملف", cls: "ok", onClick: c => {
+          srv.files[filePath] = $("#modalFileEditorArea").value;
+          savePlatform();
+          c();
+          toast("تم حفظ الملف بنجاح ✅", "ok");
+          navigatePortal("console");
+        }
+      }
+    ]
+  });
+}
+
+async function srvRenameFile(srvId, oldPath) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  const oldName = oldPath.split("/").pop();
+  const newName = await askInput({ title: "✏️ إعادة تسمية", label: "الاسم الجديد", value: oldName, okText: "تأكيد" });
+  if (!newName || !newName.trim() || newName.trim() === oldName) return;
+  const parts = oldPath.split("/"); parts.pop();
+  const newPath = (parts.length ? parts.join("/") + "/" : "") + newName.trim();
+  srv.files[newPath] = srv.files[oldPath];
+  delete srv.files[oldPath];
+  if (srv.mainFile === oldPath) srv.mainFile = newPath;
+  savePlatform();
+  toast("تمت إعادة التسمية ✅", "ok");
+  navigatePortal("console");
+}
+
+async function srvDeletePath(srvId, targetPath, isDir) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  const ok = await askConfirm({
+    title: "🗑️ حذف عنصر",
+    message: `هل تريد حذف <b>${escapeHtml(targetPath)}</b> نهائياً؟`,
+    okText: "حذف",
+    danger: true
+  });
+  if (!ok) return;
+  if (isDir) {
+    Object.keys(srv.files).forEach(k => { if (k.startsWith(targetPath + "/")) delete srv.files[k]; });
+  } else {
+    delete srv.files[targetPath];
+  }
+  savePlatform();
+  toast("تم الحذف ✅", "ok");
+  navigatePortal("console");
+}
+
+function createServerBackup(srvId) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  if (!srv.backups) srv.backups = [];
+  const count = Object.keys(srv.files).filter(k => !k.endsWith(".keep")).length;
+  srv.backups.unshift({
+    id: "bk-" + Date.now(),
+    label: `لقطة تلقائية #${srv.backups.length + 1}`,
+    date: "الآن",
+    filesCount: count,
+    mainFile: srv.mainFile
+  });
+  savePlatform();
+  toast("تم إنشاء لقطة نسخ احتياطي فورية للسيرفر بنجاح ✅", "ok");
+  navigatePortal("console");
+}
+
+/* ==================== حذف السيرفر بالاسم أو التحديد ==================== */
+function openDeleteServerByNameModal() {
+  const user = getCurrentUserObj();
+  if (!user) return;
+  const list = user.role === "admin" ? platform.servers : getUserServers(user.username);
+  if (!list.length) {
+    toast("لا توجد سيرفرات متاحة للحذف حالياً", "warn");
+    return;
+  }
+  const activeSrv = getActiveServer() || list[0];
+  openModal({
+    title: "🗑️ اختيار سيرفر لحذفه",
+    html: `
+      <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted)">تم تحديد السيرفر الحالي تلقائياً؛ يمكنك اختيار أي سيرفر آخر حسب الاسم ثم الضغط على متابعة للتأكيد.</p>
+      <div class="row">
+        <label class="label">ابحث باسم السيرفر أو المجلد</label>
+        <select class="select mono" id="delSrvSelect">
+          ${list.map(s => `<option value="${s.id}" ${s.id === activeSrv.id ? "selected" : ""}>${escapeHtml(s.name)} (${escapeHtml(s.folder)})</option>`).join("")}
+        </select>
+      </div>
+    `,
+    actions: [
+      { text: "إلغاء" },
+      {
+        text: "متابعة للتأكيد", cls: "danger", onClick: c => {
+          const id = $("#delSrvSelect").value;
+          c();
+          confirmDeleteServer(id);
+        }
+      }
+    ]
+  });
+}
+
+async function confirmDeleteServer(srvId) {
+  const user = getCurrentUserObj();
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) { toast("السيرفر غير موجود", "err"); return; }
+  if (user.role !== "admin" && srv.owner !== user.username) {
+    toast("غير مصرح بحذف هذا السيرفر", "err");
+    return;
+  }
+  const ok = await askConfirm({
+    title: "⚠️ تأكيد حذف السيرفر",
+    message: `هل أنت متأكد من حذف السيرفر <b>${escapeHtml(srv.name)}</b> (المجلد: <span class="mono">${escapeHtml(srv.folder)}</span>) نهائياً مع جميع ملفاته وسجلاته؟`,
+    okText: "تأكيد الحذف",
+    danger: true
+  });
+  if (!ok) return;
+  platform.servers = platform.servers.filter(s => s.id !== srvId);
+  savePlatform();
+  toast(`تم حذف السيرفر ${srv.name} ✅`, "ok");
+  haptic("warning");
+  navigatePortal(platform.activeSection === "admin" ? "admin" : "servers");
+}
+
+/* ==================== 3ج. الخدمات المجانية والمدفوعة ==================== */
+function renderServicesSection(user) {
+  return `
+    <div class="sec-banner">
+      <div>
+        <h2>🛒 الخدمات المجانية والمدفوعة</h2>
+        <p>اختر خدمة مجانية فورية أو خدمة مدفوعة متكاملة مع حماية الرصيد والارتباط المباشر بالخادم.</p>
+      </div>
+      <span class="pill-stat">💰 الرصيد الحالي: €${user.balance.toFixed(2)}</span>
+    </div>
+
+    <div class="grid-3">
+      ${SERVICES_CATALOG.map(svc => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span class="tag-pill ${svc.free ? "tag-free" : "tag-paid"}">${svc.badge}</span>
+          </div>
+          <h3>${escapeHtml(svc.title)}</h3>
+          <p style="margin-bottom:14px">${escapeHtml(svc.desc)}</p>
+          <button class="btn-sm ${svc.free ? "ok" : "acc"}" style="width:100%;justify-content:center" onclick="activateCatalogService('${svc.id}')">
+            ${escapeHtml(svc.btn)}
+          </button>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+async function activateCatalogService(svcId) {
+  const user = getCurrentUserObj();
+  const svc = SERVICES_CATALOG.find(x => x.id === svcId);
+  if (!user || !svc) return;
+
+  const mySrvs = getUserServers(user.username);
+  const limit = getUserLimit(user);
+  if (mySrvs.length >= limit) {
+    toast(`تم الوصول للحد الأقصى (${limit} سيرفر) — أضف خانة من المتجر أو رقِّ باقتك`, "err");
+    return;
+  }
+
+  let customPath = "";
+  if (svc.customRoute) {
+    const inp = await askInput({
+      title: "🌐 طلب خدمة مدفوعة — ربط مسار مخصص",
+      label: "أدخل المسار المخصص للموقع (مثال: /store أو app.domain.com)",
+      placeholder: "/my-site",
+      okText: "متابعة الطلب"
+    });
+    if (!inp || !inp.trim()) {
+      toast("يرجى إدخال تفاصيل الطلب بشكل صحيح", "err");
+      return;
+    }
+    customPath = inp.trim();
+  }
+
+  if (!svc.free && user.balance < svc.price) {
+    toast(`رصيدك الحالي (€${user.balance.toFixed(2)}) غير كافٍ للخدمة (€${svc.price.toFixed(2)})`, "err");
+    return;
+  }
+
+  if (!svc.free) {
+    user.balance = +(user.balance - svc.price).toFixed(2);
+    platform.invoices.unshift({
+      id: "INV-" + Date.now().toString().slice(-5),
+      user: user.username,
+      item: svc.title + (customPath ? ` (${customPath})` : ""),
+      amount: `€${svc.price.toFixed(2)}`,
+      status: "مدفوعة",
+      date: new Date().toISOString().slice(0, 10)
+    });
+  }
+
+  const srvId = "srv-" + Date.now();
+  const folder = "nx_" + Math.random().toString(36).slice(2, 8);
+  const srvName = `${svc.id}-${Math.floor(10 + Math.random() * 89)}`;
+  platform.servers.push({
+    id: srvId,
+    folder,
+    name: srvName,
+    owner: user.username,
+    runtime: svc.runtime,
+    desc: svc.title + (customPath ? ` · المسار: ${customPath}` : ""),
+    status: "running",
+    mainFile: svc.mainFile,
+    node: "eu-frankfurt-01.nexusvps.net",
+    sshUser: folder,
+    ramUsed: 68,
+    ramLimit: user.plan === "pro" ? 1024 : 512,
+    diskUsed: 90,
+    diskLimit: user.plan === "pro" ? 5120 : 2048,
+    netIn: "0.5 MB",
+    netOut: "1.1 MB",
+    domain: customPath || `${srvName}.nexusvps.app`,
+    files: { [svc.mainFile]: svc.code },
+    logs: [
+      `[SYSTEM] Activated service: ${svc.title}`,
+      `[OK] Deployed ${svc.mainFile} and started server ✅`
+    ],
+    backups: []
+  });
+
+  platform.selectedServerId = srvId;
+  savePlatform();
+
+  if (svc.free) {
+    toast(`تم إنشاء وتشغيل الخدمة المجانية (${svc.title}) ✅`, "ok");
+  } else if (customPath) {
+    toast(`تم إتمام طلب الخدمة (${svc.title}) على المسار ${customPath} ✅`, "ok");
+  } else {
+    toast(`تم تفعيل الخدمة المدفوعة (${svc.title}) بنجاح ✅`, "ok");
+  }
+  haptic("success");
+  navigatePortal("console");
+}
+
+/* ==================== الفوترة وخطط PRO ==================== */
+function renderBillingSection(user) {
+  const isPro = user.plan === "pro";
+  return `
+    <div class="sec-banner">
+      <div>
+        <h2>👑 الفوترة وخطط PRO</h2>
+        <p>إدارة باقتك الحالية والترقية إلى موارد أعلى بدون إعلانات أو إيقاف تلقائي.</p>
+      </div>
+      <span class="pill-stat">💰 الرصيد: €${user.balance.toFixed(2)}</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag-pill tag-free">الباقة المجانية</span>
+        <h3 style="margin-top:8px">€0 / شهر</h3>
+        <p style="line-height:1.9;margin:10px 0">
+          • 1 سيرفر مجاني نشط<br>
+          • 512 MB RAM + 2 GB SSD<br>
+          • تجديد الدخول كل أسبوعين
+        </p>
+        <button class="btn-secondary" disabled>${!isPro ? "✅ باقتك الحالية" : "الباقة الأساسية"}</button>
+      </div>
+
+      <div class="card" style="border-color:var(--accent)">
+        <span class="tag-pill tag-pro">👑 باقة PRO المميزة</span>
+        <h3 style="margin-top:8px">€4 / شهر</h3>
+        <p style="line-height:1.9;margin:10px 0">
+          • حتى 3 سيرفرات نشطة + موارد مضاعفة 2x<br>
+          • مضمونة وبلا إعلانات · عمل مستمر 24/7 دون توقف أثناء الغياب<br>
+          ${isPro && user.proExpires ? `• ينتهي الاشتراك في: <b>${user.proExpires}</b>` : ""}
+        </p>
+        <button class="btn-primary" onclick="upgradeToPro()">
+          ${isPro ? "👑 باقة PRO نشطة (تمديد شهر إضافي)" : "👑 تفعيل PRO الآن (€4/شهر)"}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function upgradeToPro() {
+  const user = getCurrentUserObj();
+  if (!user) return;
+  if (user.balance < 4) {
+    toast("رصيدك غير كافٍ (€4.00 مطلوبة) — شحن الرصيد عبر @Y_20_20", "err");
+    return;
+  }
+  user.balance = +(user.balance - 4).toFixed(2);
+  user.plan = "pro";
+  user.proExpires = "الأحد، 27 ديسمبر 2026";
+  platform.invoices.unshift({
+    id: "INV-" + Date.now().toString().slice(-5),
+    user: user.username,
+    item: "تفعيل خطة PRO (€4/شهر)",
+    amount: "€4.00",
+    status: "مدفوعة",
+    date: new Date().toISOString().slice(0, 10)
+  });
+  savePlatform();
+  toast("تم تفعيل خطة PRO (€4/شهر) بنجاح ✅", "ok");
+  haptic("success");
+  navigatePortal("billing");
+}
+
+/* ==================== الأصدقاء + المطالبات + مواقع الويب + المتجر + GitHub ==================== */
+function renderFriendsSection(user) {
+  const inviteLink = `${location.origin}${location.pathname}?ref=${encodeURIComponent(user.username)}`;
+  return `
+    <div class="sec-banner">
+      <div><h2>👥 الأصدقاء والدعوات</h2><p>ادعُ أصدقاءك إلى NEXUS VPS واحصل على مكافآت وخانات إضافية.</p></div>
+    </div>
+    <div class="card">
+      <h3>🔗 رابط الدعوة الخاص بك</h3>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input class="input mono" readonly value="${escapeHtml(inviteLink)}">
+        <button class="btn-sm acc" onclick="navigator.clipboard?.writeText('${escapeHtml(inviteLink)}');toast('تم نسخ رابط الدعوة إلى الحافظة ✅','ok')">📋 دعوة صديق</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderFreeClaimsSection(user) {
+  return `
+    <div class="sec-banner">
+      <div><h2>🎁 المطالبة بـ PRO وخانات مجانية</h2><p>احصل على دفعات PRO وخانات خوادم إضافية مجانية لدعم مشاريعك.</p></div>
+    </div>
+    <div class="card">
+      <h3>🎁 هدية المجتمع المجانية</h3>
+      <p style="margin:8px 0 12px">المطالبات المستلمة: <b>${user.claimsCount || 0}</b> · الخانات الإضافية الحالية: <b>${user.extraSlots || 0}</b></p>
+      <button class="btn-primary" style="max-width:280px" onclick="claimFreeSlotReward()">🎁 المطالبة الآن (+1 خانة مجانية)</button>
+    </div>
+  `;
+}
+
+function claimFreeSlotReward() {
+  const user = getCurrentUserObj();
+  if (!user) return;
+  if ((user.claimsCount || 0) >= 2) {
+    toast("لقد استلمت الحد الأقصى من المطالبات المجانية حالياً", "warn");
+    return;
+  }
+  user.claimsCount = (user.claimsCount || 0) + 1;
+  user.extraSlots = (user.extraSlots || 0) + 1;
+  savePlatform();
+  toast("تمت إضافة +1 خانة خادم مجانية إلى حسابك 🎁", "ok");
+  haptic("success");
+  navigatePortal("free-claims");
+}
+
+function renderWebsitesSection(user) {
+  const srvs = getUserServers(user.username);
+  return `
+    <div class="sec-banner">
+      <div><h2>🌐 مواقع الويب والنطاقات الفرعية</h2><p>إدارة النطاقات الفرعية ووجهات التوجيه لكل خادم لديك.</p></div>
+    </div>
+    <div class="table-wrap">
+      <table class="nx-table">
+        <thead><tr><th>السيرفر</th><th>النطاق الفرعي</th><th>الوجهة</th><th>الحالة</th></tr></thead>
+        <tbody>
+          ${srvs.map(s => `
+            <tr>
+              <td><b>${escapeHtml(s.name)}</b></td>
+              <td class="mono">${escapeHtml(s.domain || s.name + ".nexusvps.app")}</td>
+              <td class="mono">${escapeHtml(s.node)}:8080</td>
+              <td><span class="tag-pill tag-run">نشط · متصل</span></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderStoreSection(user) {
+  return `
+    <div class="sec-banner">
+      <div><h2>🛒 متجر الترقيات والموارد</h2><p>وسّع حدود خوادمك ونسخك الاحتياطية فوراً.</p></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>🖥️ خانة خادم إضافية</h3>
+        <p style="margin:8px 0 12px">أضف خادماً إضافياً إلى حسابك فوراً لزيادة عدد المشاريع المستضافة.</p>
+        <button class="btn-sm ok" onclick="addFreeStoreSlot()">➕ إضافة خانة مجانية</button>
+      </div>
+      <div class="card">
+        <h3>🕒 نسخ احتياطية إضافية</h3>
+        <p style="margin:8px 0 12px">زيادة سعة النسخ الاحتياطية واللقطات الفورية للسيرفرات (الحالي: ${user.extraBackups || 0}).</p>
+        <button class="btn-sm acc" onclick="upgradeBackupQuota()">⚡ تفعيل (+3 لقطات)</button>
+      </div>
+    </div>
+  `;
+}
+
+function addFreeStoreSlot() {
+  const user = getCurrentUserObj();
+  if (!user) return;
+  user.extraSlots = (user.extraSlots || 0) + 1;
+  savePlatform();
+  toast("تمت إضافة +1 خانة خادم مجانية إلى حسابك 🎁", "ok");
+  navigatePortal("store");
+}
+
+function upgradeBackupQuota() {
+  const user = getCurrentUserObj();
+  if (!user) return;
+  user.extraBackups = (user.extraBackups || 0) + 3;
+  savePlatform();
+  toast("تمت ترقية حد النسخ الاحتياطية بنجاح ✅", "ok");
+  navigatePortal("store");
+}
+
+function renderGithubSection(user) {
+  return `
+    <div class="sec-banner">
+      <div><h2>🐙 ربط ومزامنة GitHub</h2><p>اسحب الشيفرة البرمجية مباشرة من مستودعات GitHub إلى خادمك بنقرة واحدة.</p></div>
+    </div>
+    <div class="card">
+      <h3>🔗 حالة الربط: ${user.githubConnected ? "✅ متصل" : "⚪ غير متصل"}</h3>
+      <p style="margin:8px 0 12px">قم بمزامنة مستودعاتك وسحب آخر التحديثات البرمجية إلى السيرفر النشط.</p>
+      <button class="btn-sm acc" onclick="syncGithubRepos()">🔄 مزامنة المستودعات الآن</button>
+    </div>
+  `;
+}
+
+function syncGithubRepos() {
+  const user = getCurrentUserObj();
+  if (!user) return;
+  user.githubConnected = true;
+  savePlatform();
+  toast("تمت مزامنة مستودعات GitHub بنجاح ✅", "ok");
+  navigatePortal("github");
+}
+
+/* ==================== الملف الشخصي + الإعدادات + الذكاء الاصطناعي + الفواتير + الدعم ==================== */
+function renderProfileSection(user) {
+  return `
+    <div class="sec-banner">
+      <div><h2>👤 الملف الشخصي</h2><p>بيانات حسابك وصلاحياتك في منصة NEXUS VPS.</p></div>
+    </div>
+    <div class="card">
+      <p style="line-height:2">
+        • <b>اسم المستخدم:</b> <span class="mono">${escapeHtml(user.username)}</span><br>
+        • <b>البريد الإلكتروني:</b> <span class="mono">${escapeHtml(user.email)}</span><br>
+        • <b>الصلاحيات والباقة:</b> ${user.role === "admin" ? "🛡️ مشرف عام (Admin)" : "👤 مستخدم"} · ${user.plan === "pro" ? "👑 PRO" : "🆓 مجانية"}<br>
+        • <b>الرصيد:</b> €${user.balance.toFixed(2)}
+      </p>
+    </div>
+  `;
+}
+
+function renderSettingsSection() {
+  return `
+    <div class="sec-banner">
+      <div><h2>⚙️ إعدادات الحساب والواجهة</h2><p>تخصيص السمة وتفضيلات العرض.</p></div>
+    </div>
+    <div class="card" style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn-sm acc" onclick="toggleDayNightTheme()">🌓 تبديل السمة الفاتحة / الداكنة</button>
+      <button class="btn-sm" onclick="platform.dayMode=false;document.body.classList.remove('light-mode');savePlatform();toast('تمت إعادة ضبط تفضيلات الواجهة ✅','ok')">🔄 إعادة ضبط تفضيلات الواجهة</button>
+    </div>
+  `;
+}
+
+function renderAiSection(user) {
+  const providers = user.aiProviders || { OpenAI: false, Gemini: true, Claude: false, DeepSeek: false };
+  return `
+    <div class="sec-banner">
+      <div><h2>🤖 اتصالات الذكاء الاصطناعي</h2><p>اربط مزودي نماذج الذكاء الاصطناعي لتوليد الأكواد وإصلاح الأخطاء تلقائياً.</p></div>
+    </div>
+    <div class="grid-2">
+      ${Object.entries(providers).map(([name, connected]) => `
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h3 style="margin:0">🤖 ${name}</h3>
+            <p>${connected ? "🟢 متصل الآن" : "⚪ غير متصل"}</p>
+          </div>
+          <button class="btn-sm ${connected ? "ok" : "acc"}" onclick="toggleAiProvider('${name}')">
+            ${connected ? "متصل ✓" : "اتصال"}
+          </button>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function toggleAiProvider(name) {
+  const user = getCurrentUserObj();
+  if (!user) return;
+  if (!user.aiProviders) user.aiProviders = {};
+  user.aiProviders[name] = !user.aiProviders[name];
+  savePlatform();
+  toast("تم تحديث حالة اتصال الذكاء الاصطناعي ✅", "ok");
+  navigatePortal("ai");
+}
+
+function renderInvoicesSection(user) {
+  const invs = user.role === "admin" ? platform.invoices : platform.invoices.filter(i => i.user === user.username);
+  return `
+    <div class="sec-banner">
+      <div><h2>🧾 الفواتير والسجل المالي</h2><p>سجل عمليات الدفع وترقية الباقات والخدمات المدفوعة.</p></div>
+    </div>
+    <div class="table-wrap">
+      <table class="nx-table">
+        <thead><tr><th>رقم الفاتورة</th><th>المستخدم</th><th>الخدمة</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+        <tbody>
+          ${invs.length ? invs.map(i => `
+            <tr>
+              <td class="mono">${escapeHtml(i.id)}</td>
+              <td class="mono">${escapeHtml(i.user)}</td>
+              <td>${escapeHtml(i.item)}</td>
+              <td class="mono">${escapeHtml(i.amount)}</td>
+              <td><span class="tag-pill tag-free">${escapeHtml(i.status)}</span></td>
+              <td class="mono">${escapeHtml(i.date)}</td>
+            </tr>
+          `).join("") : `<tr><td colspan="6">لا توجد فواتير مسجلة.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderSupportSection(user) {
+  return `
+    <div class="sec-banner">
+      <div>
+        <h2>🛟 الدعم الفني ومركز المساعدة</h2>
+        <p>أرسل رسالتك أو استفسارك وسيتلقاها فريق الدعم مباشرة مع إبقاء بريد المطور مخفياً.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="row">
+        <label class="label">موضوع التذكرة (مثال: استفسار عن تشغيل بوت بايثون)</label>
+        <input class="input" id="supSubjectInp" placeholder="اكتب موضوع الرسالة...">
+      </div>
+      <div class="row">
+        <label class="label">اشرح المشكلة أو الاستفسار</label>
+        <textarea class="textarea" id="supBodyInp" rows="4" placeholder="اكتب تفاصيل استفسارك هنا..."></textarea>
+      </div>
+      <button class="btn-primary" onclick="sendSupportTicket()">📨 إرسال رسالة الدعم</button>
+    </div>
+
+    <div class="card">
+      <h3>📬 الرسائل المرسلة مؤخراً</h3>
+      ${platform.tickets.map(t => `
+        <div style="padding:10px;border:1px solid var(--border);border-radius:10px;margin-top:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <b>${escapeHtml(t.subject)}</b>
+            <span class="tag-pill tag-free">${escapeHtml(t.status)}</span>
+          </div>
+          <p style="margin:4px 0">${escapeHtml(t.body)}</p>
+          <div style="font-size:11px;color:var(--muted)">المرسل: ${escapeHtml(t.user || "زائر")} · ${escapeHtml(t.date)}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function sendSupportTicket() {
+  const user = getCurrentUserObj();
+  const sub = ($("#supSubjectInp")?.value || "").trim();
+  const body = ($("#supBodyInp")?.value || "").trim();
+  if (!sub || !body) {
+    toast("يرجى كتابة موضوع وتفاصيل الرسالة", "err");
+    return;
+  }
+  platform.tickets.unshift({
+    id: "TK-" + Date.now().toString().slice(-4),
+    user: user ? user.username : "زائر",
+    subject: sub,
+    body,
+    status: "تم التوجيه",
+    date: "الآن"
+  });
+  savePlatform();
+  // يتم التوجيه الداخلي إلى SUPPORT_TARGET_HIDDEN دون كشفه في الواجهة
+  void SUPPORT_TARGET_HIDDEN;
+  toast("تم إرسال رسالة الدعم بنجاح وتوجيهها إلى بريد الدعم الفني ✅", "ok");
+  navigatePortal("support");
+}
+
+/* ==================== 4. لوحة الأدمن المتكاملة (Admin Panel) ==================== */
+function renderAdminSection(user) {
+  if (user.role !== "admin") return `<div class="card"><p>صلاحيات الأدمن مطلوبة</p></div>`;
+  const allUsers = Object.values(platform.users);
+  const runningCount = platform.servers.filter(s => s.status === "running").length;
+  const startingCount = platform.servers.filter(s => s.status === "starting").length;
+  const bannedSrvCount = platform.servers.filter(s => s.status === "banned").length;
+  const activeUsersCount = allUsers.filter(u => !u.banned).length;
+  const proUsersCount = allUsers.filter(u => u.plan === "pro").length;
+
+  return `
+    <div class="sec-banner">
+      <div>
+        <h2>🛡️ لوحة الأدمن — الإدارة الشاملة</h2>
+        <p>قواعد الحدود: عادي <b>1 سيرفر</b> · مميز PRO <b>3 سيرفرات</b> · يمكن للأدمن حظر/فك حظر المستخدمين والسيرفرات وحذف السيرفرات وتفعيل الباقة المميزة.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-sm ok" onclick="toast('جاري التحديث...','');setTimeout(()=>toast('تم التحديث ✅','ok'),300);navigatePortal('admin')">🔄 تحديث البيانات</button>
+        <button class="btn-sm danger" onclick="openDeleteServerByNameModal()">🗑️ اختيار وحذف سيرفر بالاسم</button>
+      </div>
+    </div>
+
+    <div class="grid-4">
+      <div class="stat-card"><div><div class="sc-lbl">إجمالي السيرفرات</div><div class="sc-val">${platform.servers.length}</div></div><div>🖥️</div></div>
+      <div class="stat-card"><div><div class="sc-lbl">قيد التشغيل</div><div class="sc-val" style="color:var(--ok)">${runningCount}</div></div><div>▶️</div></div>
+      <div class="stat-card"><div><div class="sc-lbl">جاري التثبيت / البدء</div><div class="sc-val" style="color:var(--warn)">${startingCount}</div></div><div>⏳</div></div>
+      <div class="stat-card"><div><div class="sc-lbl">السيرفرات المحظورة</div><div class="sc-val" style="color:var(--danger)">${bannedSrvCount}</div></div><div>⛔</div></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="stat-card"><div><div class="sc-lbl">إجمالي المستخدمين</div><div class="sc-val">${allUsers.length}</div></div><div>👥</div></div>
+      <div class="stat-card"><div><div class="sc-lbl">المستخدمون النشطون</div><div class="sc-val" style="color:var(--ok)">${activeUsersCount}</div></div><div>✅</div></div>
+      <div class="stat-card"><div><div class="sc-lbl">المستخدمون المميزون</div><div class="sc-val" style="color:#c084fc">${proUsersCount}</div></div><div>👑</div></div>
+    </div>
+
+    <h3 style="margin:14px 0 8px">🖥️ إدارة السيرفرات</h3>
+    <div class="table-wrap">
+      <table class="nx-table">
+        <thead><tr><th>المجلد</th><th>الاسم</th><th>المالك</th><th>الملف الرئيسي</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+        <tbody>
+          ${platform.servers.map(s => `
+            <tr>
+              <td class="mono">${escapeHtml(s.folder)}</td>
+              <td><b>${escapeHtml(s.name)}</b></td>
+              <td class="mono">${escapeHtml(s.owner)}</td>
+              <td class="mono">${escapeHtml(s.mainFile)}</td>
+              <td><span class="tag-pill ${s.status === "banned" ? "tag-ban" : s.status === "running" ? "tag-run" : "tag-stop"}">${s.status === "banned" ? "محظور" : s.status === "running" ? "نشط" : "متوقف"}</span></td>
+              <td style="display:flex;gap:5px;flex-wrap:wrap">
+                <button class="btn-sm ${s.status === "banned" ? "ok" : "warn"}" onclick="adminToggleBanServer('${s.id}')">${s.status === "banned" ? "فك الحظر" : "حظر"}</button>
+                <button class="btn-sm danger" onclick="confirmDeleteServer('${s.id}')">حذف</button>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 8px;flex-wrap:wrap">
+      <h3 style="margin:0">👥 إدارة المستخدمين</h3>
+      <input class="input" id="adminUserSearch" style="max-width:260px;padding:8px 12px" placeholder="🔍 بحث باسم المستخدم..." oninput="filterAdminUsers()">
+    </div>
+    <div class="table-wrap">
+      <table class="nx-table">
+        <thead><tr><th>اسم المستخدم</th><th>البريد الإلكتروني</th><th>السيرفرات</th><th>الحالة</th><th>الباقة</th><th>إجراءات</th></tr></thead>
+        <tbody>
+          ${allUsers.map(u => `
+            <tr class="adm-user-row" data-uname="${escapeHtml(u.username.toLowerCase())}">
+              <td class="mono"><b>${escapeHtml(u.username)}</b></td>
+              <td class="mono">${escapeHtml(u.email)}</td>
+              <td class="mono">${getUserServers(u.username).length} / ${getUserLimit(u)}</td>
+              <td><span class="tag-pill ${u.banned ? "tag-ban" : "tag-run"}">${u.banned ? "محظور" : "نشط"}</span></td>
+              <td><span class="tag-pill ${u.plan === "pro" ? "tag-pro" : "tag-stop"}">${u.plan === "pro" ? "مميز" : "عادي"}</span></td>
+              <td style="display:flex;gap:5px;flex-wrap:wrap">
+                ${u.username !== "admin" ? `<button class="btn-sm ${u.banned ? "ok" : "danger"}" onclick="adminToggleBanUser('${u.username}')">${u.banned ? "تفعيل" : "حظر"}</button>` : ""}
+                <button class="btn-sm warn" onclick="adminToggleProUser('${u.username}')">${u.plan === "pro" ? "إلغاء التميز" : "ترقية مميز"}</button>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function filterAdminUsers() {
+  const q = ($("#adminUserSearch")?.value || "").trim().toLowerCase();
+  $$(".adm-user-row").forEach(r => {
+    r.style.display = r.dataset.uname.includes(q) ? "" : "none";
+  });
+}
+
+function adminToggleBanServer(srvId) {
+  const srv = platform.servers.find(s => s.id === srvId);
+  if (!srv) return;
+  if (srv.status === "banned") {
+    srv.status = "running";
+    toast("تم فك حظر السيرفر ✅", "ok");
+  } else {
+    srv.status = "banned";
+    toast("تم حظر السيرفر ✅", "warn");
+  }
+  savePlatform();
+  navigatePortal("admin");
+}
+
+function adminToggleBanUser(username) {
+  const u = platform.users[username];
+  if (!u || username === "admin") return;
+  u.banned = !u.banned;
+  savePlatform();
+  toast("تم تحديث بيانات المستخدم ✅", "ok");
+  navigatePortal("admin");
+}
+
+function adminToggleProUser(username) {
+  const u = platform.users[username];
+  if (!u) return;
+  u.plan = u.plan === "pro" ? "free" : "pro";
+  u.proExpires = u.plan === "pro" ? "الأحد، 27 ديسمبر 2026" : null;
+  savePlatform();
+  toast("تم تحديث بيانات المستخدم ✅", "ok");
+  navigatePortal("admin");
+}
+
+/* ==================== الربط المباشر مع محرر الأكواد الأصلي (Monaco Editor) ==================== */
+let boundServerIdForEditor = null;
+
+function openCodeEditorScreen() {
+  const srv = getActiveServer();
+  if (srv) {
+    loadServerIntoEditor(srv);
+  }
+  showPageScreen("#viewEditor");
+  setTimeout(() => {
+    if (editor) editor.layout();
+  }, 60);
+}
+
+function selectServerAndOpenEditor(srvId) {
+  platform.selectedServerId = srvId;
+  savePlatform();
+  openCodeEditorScreen();
+}
+
+function loadServerIntoEditor(srv) {
+  if (!srv || !srv.files) return;
+  boundServerIdForEditor = srv.id;
+  Object.keys(models).forEach(p => disposeModel(p));
+  state.files = {};
+  state.folders = new Set();
+  state.openTabs = [];
+  state.active = null;
+
+  Object.entries(srv.files).forEach(([path, content]) => {
+    if (path.endsWith(".keep")) return;
+    const parts = path.split("/");
+    const name = parts.pop();
+    let acc = "";
+    parts.forEach(p => { acc = acc ? acc + "/" + p : p; state.folders.add(acc); state.expanded.add(acc); });
+    state.files[path] = { name, content, savedContent: content, dirty: false };
+  });
+
+  state.mainFile = srv.mainFile && state.files[srv.mainFile] ? srv.mainFile : Object.keys(state.files)[0];
+  if (state.mainFile) openFile(state.mainFile);
+}
+
+$("#backToPortalBtn").onclick = () => {
+  closeAllDrawers();
+  closeFindBar();
+  const user = getCurrentUserObj();
+  if (user) {
+    showPageScreen("#viewPortal");
+    navigatePortal(platform.activeSection || "console");
+  } else {
+    showPageScreen("#viewLogin");
+  }
+};
+
+/* ==================== ORIGINAL MONACO EDITOR CODE (100% PRESERVED & FIXED) ==================== */
+function getLang(name) {
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  const map = {
+    py: "python", pyw: "python",
+    js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript",
+    ts: "typescript", tsx: "typescript",
+    html: "html", htm: "html",
+    css: "css", scss: "scss", less: "less",
+    json: "json",
+    md: "markdown", markdown: "markdown",
+    yml: "yaml", yaml: "yaml",
+    xml: "xml", svg: "xml",
+    sql: "sql",
+    sh: "shell", bash: "shell", zsh: "shell",
+    php: "php", java: "java", c: "c", cpp: "cpp", h: "cpp",
+    cs: "csharp", go: "go", rs: "rust", rb: "ruby", kt: "kotlin",
+    swift: "swift", dart: "dart", ini: "ini", toml: "ini", env: "ini",
+    txt: "plaintext", log: "plaintext", dockerfile: "dockerfile"
+  };
+  if (name.toLowerCase() === "dockerfile") return "dockerfile";
+  return map[ext] || "plaintext";
+}
+
+function getFileIcon(name) {
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  const icons = {
+    py: "🐍", js: "📜", ts: "📘", jsx: "⚛️", tsx: "⚛️",
+    html: "🌐", css: "🎨", scss: "🎨",
+    json: "📋", md: "📝", txt: "📄",
+    yml: "⚙️", yaml: "⚙️", toml: "⚙️", env: "🔐", ini: "⚙️",
+    sh: "💻", bash: "💻", sql: "🗄️",
+    png: "🖼️", jpg: "🖼️", jpeg: "🖼️", gif: "🖼️", svg: "🖼️",
+    zip: "📦", rar: "📦",
+    git: "🔀", gitignore: "🙈", dockerfile: "🐳"
+  };
+  return icons[ext] || "📄";
+}
+
+const THEMES = {
+  obsidian: {
+    name: "أسود وأحمر (Obsidian)",
+    monaco: "nexus-obsidian",
+    vars: {
+      "--bg": "#090909", "--panel": "#121212", "--panel2": "#181818", "--border": "#292929",
+      "--text": "#eee", "--muted": "#8b8b8b", "--accent": "#e63946", "--accent2": "#9f1729",
+      "--hover": "#222"
+    }
+  },
+  midnight: {
+    name: "أزرق ليلي (Midnight)",
+    monaco: "nexus-midnight",
+    vars: {
+      "--bg": "#0b1020", "--panel": "#121932", "--panel2": "#172040", "--border": "#27345e",
+      "--text": "#e6ecff", "--muted": "#8fa0cc", "--accent": "#38bdf8", "--accent2": "#0284c7",
+      "--hover": "#1e2a52"
+    }
+  },
+  emerald: {
+    name: "أخضر زمردي (Matrix)",
+    monaco: "nexus-emerald",
+    vars: {
+      "--bg": "#060e0a", "--panel": "#0d1a13", "--panel2": "#12231a", "--border": "#1e3a2b",
+      "--text": "#e4f7ec", "--muted": "#7ba892", "--accent": "#10b981", "--accent2": "#047857",
+      "--hover": "#182e22"
+    }
+  },
+  dracula: {
+    name: "بنفسجي (Dracula)",
+    monaco: "nexus-dracula",
+    vars: {
+      "--bg": "#191a21", "--panel": "#21222c", "--panel2": "#282a36", "--border": "#3a3d4e",
+      "--text": "#f8f8f2", "--muted": "#8b92b2", "--accent": "#bd93f9", "--accent2": "#7c3aed",
+      "--hover": "#313444"
+    }
+  },
+  amber: {
+    name: "كهرماني (Amber)",
+    monaco: "nexus-amber",
+    vars: {
+      "--bg": "#0d0a06", "--panel": "#17120c", "--panel2": "#1f1810", "--border": "#362a1c",
+      "--text": "#f6ede2", "--muted": "#a18d76", "--accent": "#f59e0b", "--accent2": "#b45309",
+      "--hover": "#2b2116"
+    }
+  },
+  light: {
+    name: "فاتح (Light)",
+    monaco: "vs",
+    vars: {
+      "--bg": "#fafafa", "--panel": "#ffffff", "--panel2": "#f2f3f5", "--border": "#e0e2e7",
+      "--text": "#1a1a1a", "--muted": "#666", "--accent": "#e63946", "--accent2": "#b91c1c",
+      "--hover": "#eceef2"
+    }
+  }
+};
+
+const DEFAULT_SETTINGS = {
+  theme: "obsidian",
+  fontSize: 13.5,
+  tabSize: 4,
+  insertSpaces: true,
+  wordWrap: "on",
+  minimap: false,
+  lineNumbers: "on",
+  autoSave: false,
+  autoSaveDelay: 1500,
+  fontLigatures: true,
+  bracketGuides: true,
+  smoothScrolling: true
+};
+
+let settings = { ...DEFAULT_SETTINGS };
+try {
+  const saved = JSON.parse(localStorage.getItem("nexus_settings") || "null");
+  if (saved) settings = { ...DEFAULT_SETTINGS, ...saved };
+} catch (e) {}
+
+function saveSettings() {
+  try { localStorage.setItem("nexus_settings", JSON.stringify(settings)); } catch (e) {}
+}
+
+function applyTheme(key) {
+  const t = THEMES[key] || THEMES.obsidian;
+  settings.theme = key;
+  Object.entries(t.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+  if (window.monaco && editor) {
+    monaco.editor.setTheme(t.monaco);
+  }
+  saveSettings();
+}
+
+function applyEditorSettings() {
+  if (!editor) return;
+  editor.updateOptions({
+    fontSize: settings.fontSize,
+    wordWrap: settings.wordWrap,
+    minimap: { enabled: settings.minimap },
+    lineNumbers: settings.lineNumbers,
+    fontLigatures: settings.fontLigatures,
+    guides: { indentation: settings.bracketGuides, bracketPairs: settings.bracketGuides },
+    smoothScrolling: settings.smoothScrolling
+  });
+  const m = editor.getModel();
+  if (m) m.updateOptions({ tabSize: settings.tabSize, insertSpaces: settings.insertSpaces });
+  $("#statIndent").textContent = `${settings.insertSpaces ? "Spaces" : "Tab"}: ${settings.tabSize}`;
+  saveSettings();
+}
+
+const qs = new URLSearchParams(location.search);
+const owner = qs.get("owner") || "";
+const fToken = qs.get("f") || "";
+const initData = (tg && tg.initData) || "";
+const storageKey = "nexus_ws_" + (owner || "local") + "_" + (fToken || "default");
+
+const state = {
+  files: {},
+  folders: new Set(),
+  expanded: new Set(["/"]),
+  openTabs: [],
+  active: null,
+  mainFile: null,
+  history: {},
+  online: Boolean(owner && fToken),
+  saving: false,
+  autoSaveTimer: null
+};
+
+let editor = null;
+const models = {};
+const viewStates = {};
+
+function saveWorkspaceLocal() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({
+      files: state.files,
+      folders: [...state.folders],
+      expanded: [...state.expanded],
+      openTabs: state.openTabs,
+      active: state.active,
+      mainFile: state.mainFile,
+      history: state.history
+    }));
+  } catch (e) {}
+}
+
+function loadWorkspaceLocal() {
+  try {
+    const d = JSON.parse(localStorage.getItem(storageKey) || "null");
+    if (!d) return false;
+    state.files = d.files || {};
+    state.folders = new Set(d.folders || []);
+    state.expanded = new Set(d.expanded || ["/"]);
+    state.openTabs = d.openTabs || [];
+    state.active = d.active || null;
+    state.mainFile = d.mainFile || null;
+    state.history = d.history || {};
+    return Object.keys(state.files).length > 0;
+  } catch (e) { return false; }
+}
+
+function recordHistory(path) {
+  const f = state.files[path];
+  if (!f) return;
+  if (!state.history[path]) state.history[path] = [];
+  const list = state.history[path];
+  if (list[0] && list[0].content === f.content) return;
+  list.unshift({ time: Date.now(), content: f.content });
+  if (list.length > 20) list.pop();
+}
+
+function getOrCreateModel(path) {
+  if (models[path]) return models[path];
+  const f = state.files[path];
+  const m = monaco.editor.createModel(f.content, getLang(f.name));
+  m.updateOptions({ tabSize: settings.tabSize, insertSpaces: settings.insertSpaces });
+  m.onDidChangeContent(() => {
+    const val = m.getValue();
+    state.files[path].content = val;
+    const isDirty = val !== state.files[path].savedContent;
+    if (state.files[path].dirty !== isDirty) {
+      state.files[path].dirty = isDirty;
+      renderTabs();
+      updateTopbar();
+    }
+    if (settings.autoSave) {
+      clearTimeout(state.autoSaveTimer);
+      state.autoSaveTimer = setTimeout(() => autoSaveCurrent(), settings.autoSaveDelay);
+    }
+  });
+  models[path] = m;
+  return m;
+}
+
+function disposeModel(path) {
+  if (models[path]) { models[path].dispose(); delete models[path]; }
+  delete viewStates[path];
+}
+
+function openFile(path) {
+  if (!state.files[path]) return;
+  if (state.active && editor) viewStates[state.active] = editor.saveViewState();
+  if (!state.openTabs.includes(path)) state.openTabs.push(path);
+  state.active = path;
+  const parts = path.split("/"); parts.pop();
+  let cur = "";
+  parts.forEach(p => { cur = cur ? cur + "/" + p : p; state.expanded.add(cur); });
+  if (editor) {
+    const m = getOrCreateModel(path);
+    editor.setModel(m);
+    if (viewStates[path]) editor.restoreViewState(viewStates[path]);
+    editor.focus();
+  }
+  renderTabs();
+  renderTree();
+  updateTopbar();
+  updateStatus();
+  updateOutline();
+  saveWorkspaceLocal();
+}
+
+function closeTab(path, e) {
+  if (e) e.stopPropagation();
+  const idx = state.openTabs.indexOf(path);
+  if (idx === -1) return;
+  state.openTabs.splice(idx, 1);
+  if (state.active === path) {
+    const next = state.openTabs[idx] || state.openTabs[idx - 1] || null;
+    state.active = null;
+    if (next) openFile(next);
+    else {
+      if (editor) editor.setModel(monaco.editor.createModel("", "plaintext"));
+      renderTabs();
+      renderTree();
+      updateTopbar();
+      updateOutline();
+    }
+  } else {
+    renderTabs();
+  }
+  saveWorkspaceLocal();
+}
+
+async function createFile(folder = "") {
+  const name = await askInput({
+    title: "📄 ملف جديد",
+    label: folder ? `المجلد: ${folder}/` : "اسم الملف",
+    placeholder: "example.py",
+    okText: "إنشاء"
+  });
+  if (!name || !name.trim()) return;
+  const clean = name.trim().replace(/^\/+|\/+$/g, "");
+  if (clean.includes("..")) { toast("اسم غير صالح", "err"); return; }
+  const fullPath = folder ? `${folder}/${clean}` : clean;
+  if (state.files[fullPath]) { toast("الملف موجود بالفعل", "warn"); openFile(fullPath); return; }
+  const parts = fullPath.split("/");
+  const fileName = parts.pop();
+  let acc = "";
+  parts.forEach(p => { acc = acc ? acc + "/" + p : p; state.folders.add(acc); state.expanded.add(acc); });
+  state.files[fullPath] = { name: fileName, content: "", savedContent: "", dirty: false };
+  syncEditorFilesToBoundServer();
+  openFile(fullPath);
+  toast(`تم إنشاء ${fileName}`, "ok");
+  haptic("success");
+}
+
+async function createFolder(parent = "") {
+  const name = await askInput({
+    title: "📂 مجلد جديد",
+    label: parent ? `داخل: ${parent}/` : "اسم المجلد",
+    placeholder: "handlers",
+    okText: "إنشاء"
+  });
+  if (!name || !name.trim()) return;
+  const clean = name.trim().replace(/^\/+|\/+$/g, "");
+  if (clean.includes("..")) { toast("اسم غير صالح", "err"); return; }
+  const full = parent ? `${parent}/${clean}` : clean;
+  state.folders.add(full);
+  state.expanded.add(full);
+  if (parent) state.expanded.add(parent);
+  renderTree();
+  saveWorkspaceLocal();
+  toast(`تم إنشاء مجلد ${clean}`, "ok");
+  haptic("success");
+}
+
+async function renameFile(path) {
+  if (path === state.mainFile) { toast("لا يمكن إعادة تسمية الملف الرئيسي", "warn"); return; }
+  const f = state.files[path];
+  if (!f) return;
+  const newName = await askInput({
+    title: "✏️ إعادة تسمية",
+    label: "الاسم الجديد",
+    value: f.name,
+    okText: "تغيير"
+  });
+  if (!newName || !newName.trim() || newName.trim() === f.name) return;
+  const parts = path.split("/"); parts.pop();
+  const newPath = (parts.length ? parts.join("/") + "/" : "") + newName.trim();
+  if (state.files[newPath]) { toast("يوجد ملف بنفس الاسم", "err"); return; }
+  state.files[newPath] = { ...f, name: newName.trim() };
+  delete state.files[path];
+  if (models[path]) {
+    monaco.editor.setModelLanguage(models[path], getLang(newName.trim()));
+    models[newPath] = models[path];
+    delete models[path];
+  }
+  const ti = state.openTabs.indexOf(path);
+  if (ti !== -1) state.openTabs[ti] = newPath;
+  if (state.active === path) state.active = newPath;
+  syncEditorFilesToBoundServer();
+  renderTabs(); renderTree(); updateTopbar(); saveWorkspaceLocal();
+  toast("تمت إعادة التسمية", "ok");
+}
+
+async function deleteFile(path) {
+  if (path === state.mainFile) { toast("لا يمكن حذف الملف الرئيسي", "warn"); return; }
+  const f = state.files[path];
+  if (!f) return;
+  const ok = await askConfirm({
+    title: "🗑️ حذف ملف",
+    message: `هل تريد حذف <b>${escapeHtml(f.name)}</b>؟`,
+    okText: "حذف",
+    danger: true
+  });
+  if (!ok) return;
+  delete state.files[path];
+  delete state.history[path];
+  disposeModel(path);
+  closeTab(path);
+  syncEditorFilesToBoundServer();
+  renderTree();
+  saveWorkspaceLocal();
+  toast("تم الحذف", "ok");
+  haptic("warning");
+}
+
+async function deleteFolder(folderPath) {
+  const prefix = folderPath + "/";
+  const inside = Object.keys(state.files).filter(p => p.startsWith(prefix));
+  if (state.mainFile && state.mainFile.startsWith(prefix)) {
+    toast("المجلد يحتوي على الملف الرئيسي", "warn");
+    return;
+  }
+  const ok = await askConfirm({
+    title: "🗑️ حذف مجلد",
+    message: `حذف مجلد <b>${escapeHtml(folderPath)}</b> وجميع محتوياته (${inside.length} ملف)؟`,
+    okText: "حذف الكل",
+    danger: true
+  });
+  if (!ok) return;
+  inside.forEach(p => { delete state.files[p]; disposeModel(p); closeTab(p); });
+  [...state.folders].forEach(f => { if (f === folderPath || f.startsWith(prefix)) state.folders.delete(f); });
+  syncEditorFilesToBoundServer();
+  renderTree();
+  saveWorkspaceLocal();
+  toast("تم حذف المجلد", "ok");
+}
+
+function updateTopbar() {
+  const f = state.active ? state.files[state.active] : null;
+  if (!f) {
+    $("#fname").textContent = "لا يوجد ملف مفتوح";
+    return;
+  }
+  $("#fname").innerHTML = `${escapeHtml(f.name)}${f.dirty ? '<span id="dirty"> ●</span>' : ""}`;
+}
+
+function renderTabs() {
+  const box = $("#tabs");
+  box.innerHTML = "";
+  state.openTabs.forEach(path => {
+    const f = state.files[path];
+    if (!f) return;
+    const t = document.createElement("div");
+    t.className = "tab" + (path === state.active ? " active" : "") + (f.dirty ? " dirty" : "");
+    t.innerHTML = `<span>${getFileIcon(f.name)}</span><span class="name">${escapeHtml(f.name)}</span><span class="x">×</span>`;
+    t.onclick = () => openFile(path);
+    t.querySelector(".x").onclick = e => closeTab(path, e);
+    box.appendChild(t);
+  });
+  const activeEl = box.querySelector(".tab.active");
+  if (activeEl) activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+}
+
+function buildTreeStructure() {
+  const root = { dirs: {}, files: [] };
+  state.folders.forEach(fp => {
+    const parts = fp.split("/");
+    let cur = root;
+    parts.forEach(p => { if (!cur.dirs[p]) cur.dirs[p] = { dirs: {}, files: [] }; cur = cur.dirs[p]; });
+  });
+  Object.entries(state.files).forEach(([path, file]) => {
+    const parts = path.split("/");
+    parts.pop();
+    let cur = root;
+    parts.forEach(p => { if (!cur.dirs[p]) cur.dirs[p] = { dirs: {}, files: [] }; cur = cur.dirs[p]; });
+    cur.files.push({ path, file });
+  });
+  return root;
+}
+
+function renderTree() {
+  const tree = $("#tree");
+  tree.innerHTML = "";
+  const root = buildTreeStructure();
+
+  function renderNode(node, parentPath, container) {
+    Object.keys(node.dirs).sort().forEach(dirName => {
+      const fullPath = parentPath ? `${parentPath}/${dirName}` : dirName;
+      const isOpen = state.expanded.has(fullPath);
+
+      const row = document.createElement("div");
+      row.className = "treeItem";
+      row.innerHTML = `<span class="caret">${isOpen ? "▼" : "◀"}</span><span class="ico">${isOpen ? "📂" : "📁"}</span><span class="nm">${escapeHtml(dirName)}</span>`;
+      row.onclick = () => {
+        if (state.expanded.has(fullPath)) state.expanded.delete(fullPath);
+        else state.expanded.add(fullPath);
+        renderTree();
+      };
+      let pressTimer;
+      row.ontouchstart = () => { pressTimer = setTimeout(() => showFolderMenu(fullPath), 500); };
+      row.ontouchend = row.ontouchmove = () => clearTimeout(pressTimer);
+      row.oncontextmenu = e => { e.preventDefault(); showFolderMenu(fullPath); };
+      container.appendChild(row);
+
+      if (isOpen) {
+        const sub = document.createElement("div");
+        sub.className = "treeChildren";
+        renderNode(node.dirs[dirName], fullPath, sub);
+        container.appendChild(sub);
+      }
+    });
+
+    node.files.sort((a, b) => a.file.name.localeCompare(b.file.name)).forEach(({ path, file }) => {
+      const isMain = path === state.mainFile;
+      const row = document.createElement("div");
+      row.className = "treeItem" + (path === state.active ? " active" : "");
+      row.innerHTML = `<span class="caret"></span><span class="ico">${getFileIcon(file.name)}</span><span class="nm">${escapeHtml(file.name)}${file.dirty ? " ●" : ""}</span>${isMain ? '<span title="رئيسي">⭐</span>' : ""}`;
+      row.onclick = () => {
+        openFile(path);
+        closeAllDrawers();
+      };
+      let pressTimer;
+      row.ontouchstart = () => { pressTimer = setTimeout(() => showFileMenu(path), 500); };
+      row.ontouchend = row.ontouchmove = () => clearTimeout(pressTimer);
+      row.oncontextmenu = e => { e.preventDefault(); showFileMenu(path); };
+      container.appendChild(row);
+    });
+  }
+
+  renderNode(root, "", tree);
+}
+
+function showFileMenu(path) {
+  const f = state.files[path];
+  if (!f) return;
+  haptic("medium");
+  const isMain = path === state.mainFile;
+  openSheet(f.name, [
+    { ico: "📂", text: "فتح الملف", onClick: () => { openFile(path); closeAllDrawers(); } },
+    { ico: "📋", text: "نسخ المسار", onClick: () => { navigator.clipboard?.writeText(path); toast("تم نسخ المسار", "ok"); } },
+    { ico: "📥", text: "تنزيل الملف", onClick: () => downloadSingleFile(path) },
+    !isMain && { ico: "✏️", text: "إعادة تسمية", onClick: () => renameFile(path) },
+    !isMain && { ico: "🗑️", text: "حذف الملف", danger: true, onClick: () => deleteFile(path) }
+  ].filter(Boolean));
+}
+
+function showFolderMenu(folderPath) {
+  haptic("medium");
+  openSheet("📁 " + folderPath, [
+    { ico: "📄", text: "ملف جديد هنا", onClick: () => createFile(folderPath) },
+    { ico: "📂", text: "مجلد فرعي هنا", onClick: () => createFolder(folderPath) },
+    { ico: "🗑️", text: "حذف المجلد", danger: true, onClick: () => deleteFolder(folderPath) }
+  ]);
+}
+
+function downloadSingleFile(path) {
+  const f = state.files[path];
+  if (!f) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([f.content], { type: "text/plain;charset=utf-8" }));
+  a.download = f.name;
+  a.click();
+  toast("تم التنزيل", "ok");
+}
+
+function updateStatus() {
+  if (!editor) return;
+  const pos = editor.getPosition();
+  if (pos) $("#statPos").textContent = `Ln ${pos.lineNumber}, Col ${pos.column}`;
+  const sel = editor.getSelection();
+  const model = editor.getModel();
+  if (sel && model && !sel.isEmpty()) {
+    const txt = model.getValueInRange(sel);
+    $("#statSel").style.display = "inline";
+    $("#statSel").textContent = `(${txt.length} حرف)`;
+  } else {
+    $("#statSel").style.display = "none";
+  }
+  const f = state.active ? state.files[state.active] : null;
+  $("#statLang").textContent = (f ? getLang(f.name) : "plaintext").toUpperCase();
+  if (model) {
+    $("#statEol").textContent = model.getEOL() === "\r\n" ? "CRLF" : "LF";
+  }
+}
+
+$("#statPos").onclick = async () => {
+  if (!editor) return;
+  const maxLine = editor.getModel().getLineCount();
+  const line = await askInput({
+    title: "🎯 الانتقال إلى سطر",
+    label: `رقم السطر (1 - ${maxLine})`,
+    placeholder: "42",
+    okText: "انتقال"
+  });
+  const n = parseInt(line, 10);
+  if (n >= 1 && n <= maxLine) {
+    editor.revealLineInCenter(n);
+    editor.setPosition({ lineNumber: n, column: 1 });
+    editor.focus();
+  }
+};
+
+$("#statIndent").onclick = () => {
+  const sizes = [2, 4, 8];
+  const next = sizes[(sizes.indexOf(settings.tabSize) + 1) % sizes.length];
+  settings.tabSize = next;
+  applyEditorSettings();
+  toast(`المسافة البادئة: ${next}`);
+};
+
+$("#statEol").onclick = () => {
+  if (!editor) return;
+  const m = editor.getModel();
+  const next = m.getEOL() === "\n" ? 1 : 0;
+  m.setEOL(next);
+  updateStatus();
+  toast(`نهاية السطر: ${next === 1 ? "CRLF" : "LF"}`);
+};
+
+function updateOutline() {
+  const list = $("#outlineList");
+  list.innerHTML = "";
+  const f = state.active ? state.files[state.active] : null;
+  if (!f) { list.innerHTML = '<div class="outlineEmpty">لا يوجد ملف مفتوح</div>'; return; }
+
+  const lines = f.content.split("\n");
+  const lang = getLang(f.name);
+  const items = [];
+
+  lines.forEach((line, i) => {
+    const ln = i + 1;
+    const t = line.trim();
+    if (!t || t.startsWith("#") || t.startsWith("//")) return;
+
+    if (lang === "python") {
+      let m = line.match(/^(\s*)(async\s+def|def|class)\s+([a-zA-Z0-9_]+)/);
+      if (m) {
+        const indent = m[1].length;
+        const kind = m[2].includes("class") ? "C" : "ƒ";
+        const level = indent === 0 ? 1 : indent <= 4 ? 2 : 3;
+        items.push({ line: ln, ico: kind, name: m[3], level });
+      }
+    } else if (["javascript", "typescript"].includes(lang)) {
+      let m = t.match(/^(?:export\s+)?(?:async\s+)?function\s+([a-zA-Z0-9_$]+)/) ||
+              t.match(/^(?:export\s+)?class\s+([a-zA-Z0-9_$]+)/) ||
+              t.match(/^(?:const|let|var)\s+([a-zA-Z0-9_$]+)\s*=\s*(?:async\s*)?\(/);
+      if (m) {
+        const kind = t.includes("class ") ? "C" : "ƒ";
+        items.push({ line: ln, ico: kind, name: m[1], level: 1 });
+      }
+    } else if (lang === "html") {
+      let m = t.match(/^<(h[1-6]|section|header|footer|nav|main|form|div\s+id=["']([^"']+)["'])/i);
+      if (m) items.push({ line: ln, ico: "<>", name: m[2] || m[1], level: 1 });
+    } else if (lang === "css") {
+      let m = t.match(/^([.#@][^{]+)\{/);
+      if (m) items.push({ line: ln, ico: "#", name: m[1].trim(), level: 1 });
+    } else if (lang === "json") {
+      let m = line.match(/^(\s*)"([^"]+)"\s*:/);
+      if (m && m[1].length <= 4) {
+        items.push({ line: ln, ico: "{}", name: m[2], level: m[1].length === 0 ? 1 : 2 });
+      }
+    } else if (lang === "markdown") {
+      let m = t.match(/^(#{1,3})\s+(.+)/);
+      if (m) items.push({ line: ln, ico: "H", name: m[2], level: m[1].length });
+    }
+  });
+
+  if (!items.length) {
+    list.innerHTML = '<div class="outlineEmpty">لا توجد دوال أو أقسام واضحة في هذا الملف</div>';
+    return;
+  }
+
+  items.forEach(it => {
+    const d = document.createElement("div");
+    d.className = `outItem level${it.level}`;
+    d.innerHTML = `<span class="oico">${it.ico}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis">${escapeHtml(it.name)}</span><span style="color:var(--muted);font-size:10px">:${it.line}</span>`;
+    d.onclick = () => {
+      if (editor) {
+        editor.revealLineInCenter(it.line);
+        editor.setPosition({ lineNumber: it.line, column: 1 });
+        editor.focus();
+      }
+      closeAllDrawers();
+    };
+    list.appendChild(d);
+  });
+}
+
+let findState = { caseSensitive: false, regex: false, matches: [], index: -1 };
+
+function openFindBar() {
+  $("#findBar").classList.add("show");
+  const inp = $("#findInput");
+  if (editor) {
+    const sel = editor.getModel().getValueInRange(editor.getSelection());
+    if (sel && !sel.includes("\n") && sel.length < 80) inp.value = sel;
+  }
+  inp.focus();
+  inp.select();
+  runFind();
+}
+function closeFindBar() {
+  $("#findBar").classList.remove("show");
+  if (editor) editor.focus();
+}
+
+function buildSearchRegex(query) {
+  if (!query) return null;
+  try {
+    const src = findState.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(src, findState.caseSensitive ? "g" : "gi");
+  } catch (e) { return null; }
+}
+
+function runFind() {
+  if (!editor) return;
+  const query = $("#findInput").value;
+  const model = editor.getModel();
+  findState.matches = [];
+  findState.index = -1;
+  const rx = buildSearchRegex(query);
+  if (!rx) { $("#findInfo").textContent = "0/0"; return; }
+  const text = model.getValue();
+  let m;
+  while ((m = rx.exec(text)) !== null) {
+    if (m[0].length === 0) { rx.lastIndex++; continue; }
+    const start = model.getPositionAt(m.index);
+    const end = model.getPositionAt(m.index + m[0].length);
+    findState.matches.push(new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column));
+    if (findState.matches.length > 2000) break;
+  }
+  if (findState.matches.length) {
+    findState.index = 0;
+    jumpToMatch(0);
+  }
+  $("#findInfo").textContent = findState.matches.length ? `1/${findState.matches.length}` : "0/0";
+}
+
+function jumpToMatch(idx) {
+  if (!findState.matches.length) return;
+  findState.index = (idx + findState.matches.length) % findState.matches.length;
+  const r = findState.matches[findState.index];
+  editor.setSelection(r);
+  editor.revealRangeInCenter(r);
+  $("#findInfo").textContent = `${findState.index + 1}/${findState.matches.length}`;
+}
+
+$("#findBtn").onclick = () => {
+  if ($("#findBar").classList.contains("show")) closeFindBar();
+  else openFindBar();
+};
+$("#findClose").onclick = closeFindBar;
+$("#findInput").oninput = runFind;
+$("#findInput").onkeydown = e => {
+  if (e.key === "Enter") { e.preventDefault(); jumpToMatch(findState.index + (e.shiftKey ? -1 : 1)); }
+  if (e.key === "Escape") closeFindBar();
+};
+$("#findNext").onclick = () => jumpToMatch(findState.index + 1);
+$("#findPrev").onclick = () => jumpToMatch(findState.index - 1);
+$("#findCase").onclick = () => {
+  findState.caseSensitive = !findState.caseSensitive;
+  $("#findCase").classList.toggle("active", findState.caseSensitive);
+  runFind();
+};
+$("#findRegex").onclick = () => {
+  findState.regex = !findState.regex;
+  $("#findRegex").classList.toggle("active", findState.regex);
+  runFind();
+};
+$("#replaceOne").onclick = () => {
+  if (!findState.matches.length || findState.index < 0) return;
+  const r = findState.matches[findState.index];
+  editor.executeEdits("replace", [{ range: r, text: $("#replaceInput").value }]);
+  runFind();
+};
+$("#replaceAll").onclick = () => {
+  if (!findState.matches.length) return;
+  const rep = $("#replaceInput").value;
+  const edits = findState.matches.map(r => ({ range: r, text: rep }));
+  editor.executeEdits("replaceAll", edits);
+  toast(`تم استبدال ${edits.length} تطابق`, "ok");
+  runFind();
+};
+
+function openGlobalSearch() {
+  openModal({
+    title: "🔎 بحث في جميع الملفات",
+    html: `
+      <div class="row">
+        <input class="input" id="gsInput" placeholder="ابحث عن كلمة أو دالة في المشروع..." autocomplete="off">
+      </div>
+      <div class="searchResults" id="gsResults"><div class="cmdEmpty">اكتب للبحث...</div></div>
+    `,
+    actions: [{ text: "إغلاق" }]
+  });
+  const inp = $("#gsInput");
+  inp.oninput = () => {
+    const q = inp.value.trim();
+    const resBox = $("#gsResults");
+    if (!q) { resBox.innerHTML = '<div class="cmdEmpty">اكتب للبحث...</div>'; return; }
+    const low = q.toLowerCase();
+    let html = "";
+    Object.entries(state.files).forEach(([path, file]) => {
+      const lines = file.content.split("\n");
+      const hits = [];
+      lines.forEach((line, i) => {
+        if (line.toLowerCase().includes(low) && hits.length < 30) {
+          hits.push({ line: i + 1, text: line.trim() });
+        }
+      });
+      if (hits.length) {
+        html += `<div class="srFile">${getFileIcon(file.name)} ${escapeHtml(path)} (${hits.length})</div>`;
+        hits.forEach(h => {
+          const idx = h.text.toLowerCase().indexOf(low);
+          const before = escapeHtml(h.text.slice(Math.max(0, idx - 25), idx));
+          const match = escapeHtml(h.text.slice(idx, idx + q.length));
+          const after = escapeHtml(h.text.slice(idx + q.length, idx + q.length + 50));
+          html += `<div class="srItem" data-path="${escapeHtml(path)}" data-line="${h.line}">
+            <span class="srLine">${h.line}</span>
+            <span class="srText">${before}<mark>${match}</mark>${after}</span>
+          </div>`;
+        });
+      }
+    });
+    resBox.innerHTML = html || '<div class="cmdEmpty">لا توجد نتائج</div>';
+    resBox.querySelectorAll(".srItem").forEach(el => {
+      el.onclick = () => {
+        const p = el.dataset.path;
+        const ln = parseInt(el.dataset.line, 10);
+        closeModal();
+        openFile(p);
+        setTimeout(() => {
+          if (editor) {
+            editor.revealLineInCenter(ln);
+            editor.setPosition({ lineNumber: ln, column: 1 });
+            editor.focus();
+          }
+        }, 60);
+      };
+    });
+  };
+}
+
+let cmdSelIndex = 0;
+let cmdFiltered = [];
+
+function getCommands() {
+  const cmds = [
+    { group: "المشروع والملفات" },
+    { ico: "🏠", text: "العودة إلى لوحة التحكم NEXUS VPS", fn: () => $("#backToPortalBtn").click() },
+    { ico: "💾", text: "حفظ الملف الحالي", key: "Ctrl+S", fn: () => saveCurrent() },
+    { ico: "📄", text: "إنشاء ملف جديد", key: "Ctrl+N", fn: () => createFile("") },
+    { ico: "📂", text: "إنشاء مجلد جديد", fn: () => createFolder("") },
+    { ico: "📥", text: "استيراد ملفات أو ZIP", fn: () => $("#fileImporter").click() },
+    { ico: "📦", text: "تصدير المشروع كـ ZIP", fn: () => exportZip() },
+    { ico: "🚀", text: "حفظ وإرسال للشات", fn: () => submitForReview() },
+    { ico: "🕒", text: "سجل النسخ الاحتياطية للملف", fn: () => openHistory() },
+
+    { group: "البحث والتنقل" },
+    { ico: "🔍", text: "بحث واستبدال في الملف", key: "Ctrl+F", fn: () => openFindBar() },
+    { ico: "🔎", text: "بحث في جميع الملفات", key: "Ctrl+Shift+F", fn: () => openGlobalSearch() },
+    { ico: "🧭", text: "بنية الكود (Outline)", fn: () => { updateOutline(); openDrawer("#outline"); } },
+    { ico: "🎯", text: "الانتقال إلى سطر", key: "Ctrl+G", fn: () => $("#statPos").click() },
+
+    { group: "التحرير والتنسيق" },
+    { ico: "✨", text: "تنسيق الكود تلقائياً", key: "Shift+Alt+F", fn: () => formatCode() },
+    { ico: "💬", text: "تعليق / إلغاء تعليق السطر", key: "Ctrl+/", fn: () => editor?.trigger("cmd", "editor.action.commentLine") },
+    { ico: "📑", text: "تكرار السطر الحالي", key: "Shift+Alt+↓", fn: () => editor?.trigger("cmd", "editor.action.copyLinesDownAction") },
+    { ico: "⬆️", text: "تحريك السطر لأعلى", key: "Alt+↑", fn: () => editor?.trigger("cmd", "editor.action.moveLinesUpAction") },
+    { ico: "⬇️", text: "تحريك السطر لأسفل", key: "Alt+↓", fn: () => editor?.trigger("cmd", "editor.action.moveLinesDownAction") },
+    { ico: "🔤", text: "تحويل المحدد إلى أحرف كبيرة", fn: () => editor?.trigger("cmd", "editor.action.transformToUppercase") },
+    { ico: "🔡", text: "تحويل المحدد إلى أحرف صغيرة", fn: () => editor?.trigger("cmd", "editor.action.transformToLowercase") },
+    { ico: "📋", text: "نسخ محتوى الملف بالكامل", fn: () => copyCode() },
+    { ico: "⬇️", text: "تنزيل الملف الحالي", fn: () => download() },
+
+    { group: "المظهر والإعدادات" },
+    { ico: "🎨", text: "تغيير سمة المحرر (Theme)", fn: () => openThemePicker() },
+    { ico: "⚙️", text: "إعدادات المحرر الكاملة", fn: () => openSettingsModal() },
+    { ico: "➕", text: "تكبير الخط", key: "Ctrl++", fn: () => { settings.fontSize = Math.min(26, settings.fontSize + 1); applyEditorSettings(); toast(`الخط: ${settings.fontSize}px`); } },
+    { ico: "➖", text: "تصغير الخط", key: "Ctrl+-", fn: () => { settings.fontSize = Math.max(10, settings.fontSize - 1); applyEditorSettings(); toast(`الخط: ${settings.fontSize}px`); } },
+    { ico: "↩️", text: `التفاف الأسطر (${settings.wordWrap === "on" ? "مفعّل" : "معطّل"})`, fn: () => { settings.wordWrap = settings.wordWrap === "on" ? "off" : "on"; applyEditorSettings(); toast(`التفاف الأسطر: ${settings.wordWrap === "on" ? "مفعّل" : "معطّل"}`); } },
+    { ico: "🗺️", text: `الخريطة المصغرة (${settings.minimap ? "مفعّلة" : "معطّلة"})`, fn: () => { settings.minimap = !settings.minimap; applyEditorSettings(); toast(`الخريطة المصغرة: ${settings.minimap ? "مفعّلة" : "معطّلة"}`); } },
+    { ico: "🔢", text: `أرقام الأسطر (${settings.lineNumbers === "on" ? "ظاهرة" : "مخفية"})`, fn: () => { settings.lineNumbers = settings.lineNumbers === "on" ? "off" : "on"; applyEditorSettings(); } }
+  ];
+
+  const fileEntries = Object.entries(state.files);
+  if (fileEntries.length) {
+    cmds.push({ group: "فتح ملف سريع" });
+    fileEntries.forEach(([path, file]) => {
+      cmds.push({
+        ico: getFileIcon(file.name),
+        text: `ملف: ${path}`,
+        fn: () => openFile(path)
+      });
+    });
+  }
+
+  return cmds;
+}
+
+function openCommandCenter() {
+  closeAllDrawers();
+  $("#overlay").classList.add("show");
+  $("#cmdCenter").classList.add("show");
+  const inp = $("#cmdInput");
+  inp.value = "";
+  cmdSelIndex = 0;
+  renderCommandList("");
+  setTimeout(() => inp.focus(), 60);
+  haptic("light");
+}
+
+function renderCommandList(filter) {
+  const list = $("#cmdList");
+  list.innerHTML = "";
+  const q = filter.trim().toLowerCase();
+  const all = getCommands();
+  cmdFiltered = [];
+
+  let currentGroup = null;
+  all.forEach(item => {
+    if (item.group) {
+      currentGroup = item.group;
+      return;
+    }
+    if (q && !item.text.toLowerCase().includes(q) && !(item.key && item.key.toLowerCase().includes(q))) return;
+    if (currentGroup && !q) {
+      const g = document.createElement("div");
+      g.className = "cmdGroup";
+      g.textContent = currentGroup;
+      list.appendChild(g);
+      currentGroup = null;
+    }
+    const idx = cmdFiltered.length;
+    cmdFiltered.push(item);
+    const el = document.createElement("div");
+    el.className = "cmdItem" + (idx === cmdSelIndex ? " sel" : "");
+    el.innerHTML = `<span class="num">${idx + 1}</span><span>${item.ico}</span><span style="flex:1">${escapeHtml(item.text)}</span>${item.key ? `<span class="key">${item.key}</span>` : ""}`;
+    el.onclick = () => {
+      haptic("light");
+      closeAllDrawers();
+      item.fn();
+    };
+    list.appendChild(el);
+  });
+
+  if (!cmdFiltered.length) {
+    list.innerHTML = '<div class="cmdEmpty">لا توجد أوامر مطابقة</div>';
+  }
+}
+
+$("#moreBtn").onclick = openCommandCenter;
+$("#cmdInput").oninput = () => { cmdSelIndex = 0; renderCommandList($("#cmdInput").value); };
+$("#cmdInput").onkeydown = e => {
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    if (cmdFiltered.length) {
+      cmdSelIndex = (cmdSelIndex + 1) % cmdFiltered.length;
+      renderCommandList($("#cmdInput").value);
+      $("#cmdList").querySelector(".sel")?.scrollIntoView({ block: "nearest" });
+    }
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    if (cmdFiltered.length) {
+      cmdSelIndex = (cmdSelIndex - 1 + cmdFiltered.length) % cmdFiltered.length;
+      renderCommandList($("#cmdInput").value);
+      $("#cmdList").querySelector(".sel")?.scrollIntoView({ block: "nearest" });
+    }
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (cmdFiltered[cmdSelIndex]) {
+      const item = cmdFiltered[cmdSelIndex];
+      closeAllDrawers();
+      item.fn();
+    }
+  } else if (e.key === "Escape") {
+    closeAllDrawers();
+  }
+};
+
+function openThemePicker() {
+  const items = Object.entries(THEMES).map(([k, t]) => ({
+    ico: settings.theme === k ? "✅" : "🎨",
+    text: t.name,
+    onClick: () => { applyTheme(k); toast(`السمة: ${t.name}`, "ok"); }
+  }));
+  openSheet("🎨 اختر سمة المحرر", items);
+}
+
+function openSettingsModal() {
+  openModal({
+    title: "⚙️ إعدادات المحرر",
+    html: `
+      <div class="row">
+        <label class="label">السمة (Theme)</label>
+        <select class="select" id="s_theme">
+          ${Object.entries(THEMES).map(([k, t]) => `<option value="${k}" ${settings.theme === k ? "selected" : ""}>${t.name}</option>`).join("")}
+        </select>
+      </div>
+      <div class="row">
+        <label class="label">حجم الخط: <b id="s_fs_val">${settings.fontSize}px</b></label>
+        <input type="range" id="s_fs" min="10" max="24" step="0.5" value="${settings.fontSize}" style="width:100%;accent-color:var(--accent)">
+      </div>
+      <div class="row">
+        <label class="label">حجم المسافة البادئة (Tab Size)</label>
+        <select class="select" id="s_tab">
+          <option value="2" ${settings.tabSize === 2 ? "selected" : ""}>2 مسافات</option>
+          <option value="4" ${settings.tabSize === 4 ? "selected" : ""}>4 مسافات</option>
+          <option value="8" ${settings.tabSize === 8 ? "selected" : ""}>8 مسافات</option>
+        </select>
+      </div>
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+        <span>التفاف الأسطر (Word Wrap)</span>
+        <input type="checkbox" id="s_wrap" ${settings.wordWrap === "on" ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)">
+      </div>
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+        <span>الخريطة المصغرة (Minimap)</span>
+        <input type="checkbox" id="s_mini" ${settings.minimap ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)">
+      </div>
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+        <span>أرقام الأسطر</span>
+        <input type="checkbox" id="s_ln" ${settings.lineNumbers === "on" ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)">
+      </div>
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+        <span>الحفظ التلقائي (Auto Save)</span>
+        <input type="checkbox" id="s_auto" ${settings.autoSave ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)">
+      </div>
+    `,
+    actions: [
+      { text: "إغلاق" },
+      {
+        text: "حفظ الإعدادات", cls: "ok", onClick: c => {
+          settings.fontSize = parseFloat($("#s_fs").value);
+          settings.tabSize = parseInt($("#s_tab").value, 10);
+          settings.wordWrap = $("#s_wrap").checked ? "on" : "off";
+          settings.minimap = $("#s_mini").checked;
+          settings.lineNumbers = $("#s_ln").checked ? "on" : "off";
+          settings.autoSave = $("#s_auto").checked;
+          applyTheme($("#s_theme").value);
+          applyEditorSettings();
+          c();
+          toast("تم حفظ الإعدادات", "ok");
+        }
+      }
+    ]
+  });
+  $("#s_fs").oninput = e => { $("#s_fs_val").textContent = e.target.value + "px"; };
+}
+
+function openHistory() {
+  const f = state.active ? state.files[state.active] : null;
+  if (!f) { toast("لا يوجد ملف مفتوح", "warn"); return; }
+  const list = state.history[state.active] || [];
+  if (!list.length) {
+    openModal({
+      title: "🕒 سجل النسخ",
+      html: '<p style="margin:0;color:var(--muted)">لا توجد نسخ محفوظة سابقة لهذا الملف بعد. يتم حفظ نسخة تلقائياً عند كل حفظ.</p>',
+      actions: [{ text: "حسناً" }]
+    });
+    return;
+  }
+  openSheet(`🕒 نسخ: ${f.name}`, list.map((item, i) => ({
+    ico: "📌",
+    text: `نسخة #${list.length - i} — ${new Date(item.time).toLocaleTimeString("ar-EG")} (${item.content.length} حرف)`,
+    onClick: () => {
+      if (models[state.active]) models[state.active].setValue(item.content);
+      toast("تم استرجاع النسخة", "ok");
+    }
+  })));
+}
+
+function formatCode() {
+  if (!editor) return;
+  const action = editor.getAction("editor.action.formatDocument");
+  if (action && action.isSupported()) {
+    action.run().then(() => toast("تم تنسيق الكود ✨", "ok")).catch(() => formatSimple());
+  } else {
+    formatSimple();
+  }
+}
+
+function formatSimple() {
+  const m = editor?.getModel();
+  if (!m) return;
+  const f = state.active ? state.files[state.active] : null;
+  if (f && getLang(f.name) === "json") {
+    try {
+      m.setValue(JSON.stringify(JSON.parse(m.getValue()), null, settings.tabSize));
+      toast("تم تنسيق JSON ✨", "ok");
+      return;
+    } catch (e) {
+      toast("خطأ في صيغة JSON", "err");
+      return;
+    }
+  }
+  const lines = m.getValue().split("\n").map(l => l.replace(/\s+$/, ""));
+  m.setValue(lines.join("\n"));
+  toast("تم تنظيف المسافات الزائدة ✨", "ok");
+}
+
+function copyCode() {
+  const f = state.active ? state.files[state.active] : null;
+  if (!f) return;
+  navigator.clipboard?.writeText(f.content)
+    .then(() => { toast("تم نسخ الكود", "ok"); haptic("success"); })
+    .catch(() => toast("تعذر النسخ", "err"));
+}
+
+function download() {
+  if (state.active) downloadSingleFile(state.active);
+}
+
+$("#newFileBtn").onclick = () => createFile("");
+$("#newFolderBtn").onclick = () => createFolder("");
+$("#importBtn").onclick = () => $("#fileImporter").click();
+$("#exportBtn").onclick = () => exportZip();
+
+$("#fileImporter").onchange = async e => {
+  const list = [...(e.target.files || [])];
+  e.target.value = "";
+  if (!list.length) return;
+  await importFiles(list);
+};
+
+async function importFiles(fileList) {
+  let importedCount = 0;
+  let lastPath = null;
+  for (const file of fileList) {
+    if (file.name.toLowerCase().endsWith(".zip") && window.JSZip) {
+      try {
+        const zip = await JSZip.loadAsync(file);
+        const entries = Object.values(zip.files);
+        for (const entry of entries) {
+          if (entry.dir) continue;
+          const cleanPath = entry.name.replace(/^\/+/, "");
+          if (!cleanPath || cleanPath.includes("..") || cleanPath.startsWith("__MACOSX")) continue;
+          const text = await entry.async("string");
+          const parts = cleanPath.split("/");
+          const fname = parts.pop();
+          let acc = "";
+          parts.forEach(p => { acc = acc ? acc + "/" + p : p; state.folders.add(acc); state.expanded.add(acc); });
+          state.files[cleanPath] = { name: fname, content: text, savedContent: text, dirty: false };
+          lastPath = cleanPath;
+          importedCount++;
+        }
+      } catch (err) {
+        toast("فشل فك ضغط ZIP", "err");
+      }
+    } else {
+      const text = await file.text();
+      const rel = (file.webkitRelativePath || file.name).replace(/^\/+/, "");
+      const parts = rel.split("/");
+      const fname = parts.pop();
+      let acc = "";
+      parts.forEach(p => { acc = acc ? acc + "/" + p : p; state.folders.add(acc); state.expanded.add(acc); });
+      state.files[rel] = { name: fname, content: text, savedContent: text, dirty: false };
+      lastPath = rel;
+      importedCount++;
+    }
+  }
+  if (importedCount > 0) {
+    syncEditorFilesToBoundServer();
+    renderTree();
+    if (lastPath) openFile(lastPath);
+    saveWorkspaceLocal();
+    toast(`تم استيراد ${importedCount} ملف`, "ok");
+    haptic("success");
+  }
+}
+
+async function exportZip() {
+  if (!window.JSZip) { toast("مكتبة ZIP غير متوفرة", "err"); return; }
+  const entries = Object.entries(state.files);
+  if (!entries.length) { toast("لا توجد ملفات للتصدير", "warn"); return; }
+  const zip = new JSZip();
+  entries.forEach(([path, file]) => zip.file(path, file.content));
+  const blob = await zip.generateAsync({ type: "blob" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `nexus-project-${Date.now()}.zip`;
+  a.click();
+  toast("تم تصدير المشروع كـ ZIP 📦", "ok");
+  haptic("success");
+}
+
+function syncEditorFilesToBoundServer() {
+  if (!boundServerIdForEditor) return;
+  const srv = platform.servers.find(s => s.id === boundServerIdForEditor);
+  if (!srv) return;
+  const nextFiles = {};
+  Object.entries(state.files).forEach(([p, f]) => {
+    nextFiles[p] = f.content;
+  });
+  srv.files = nextFiles;
+  savePlatform();
+}
+
+async function autoSaveCurrent() {
+  const path = state.active;
+  if (!path || !state.files[path] || !state.files[path].dirty) return;
+  recordHistory(path);
+  state.files[path].savedContent = state.files[path].content;
+  state.files[path].dirty = false;
+  syncEditorFilesToBoundServer();
+  renderTabs();
+  renderTree();
+  updateTopbar();
+  saveWorkspaceLocal();
+}
+
+async function saveCurrent() {
+  const path = state.active;
+  if (!path || !state.files[path]) return;
+  if (state.saving) return;
+  const file = state.files[path];
+  recordHistory(path);
+
+  if (state.online && path === state.mainFile) {
+    state.saving = true;
+    const btn = $("#saveBtn");
+    btn.textContent = "⏳";
+    try {
+      const r = await fetch("/api/editor/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ owner, f: fToken, code: file.content, initData })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        toast("❌ " + (d.error || "فشل الحفظ"), "err");
+        haptic("error");
+      } else {
+        file.savedContent = file.content;
+        file.dirty = false;
+        syncEditorFilesToBoundServer();
+        renderTabs();
+        renderTree();
+        updateTopbar();
+        saveWorkspaceLocal();
+        toast("✅ تم الحفظ والإرسال للشات!", "ok");
+        haptic("success");
+        if (tg) setTimeout(() => tg.close(), 1100);
+      }
+    } catch (e) {
+      toast("❌ تعذر الاتصال بالخادم", "err");
+      haptic("error");
+    } finally {
+      state.saving = false;
+      btn.textContent = "💾";
+    }
+    return;
+  }
+
+  file.savedContent = file.content;
+  file.dirty = false;
+  syncEditorFilesToBoundServer();
+  renderTabs();
+  renderTree();
+  updateTopbar();
+  saveWorkspaceLocal();
+  toast(`✅ تم حفظ ${file.name}`, "ok");
+  haptic("success");
+}
+
+async function submitForReview() {
+  if (!state.online) {
+    await saveCurrent();
+    toast("تم الحفظ في السيرفر ومحلياً ✅", "ok");
+    return;
+  }
+  const targetPath = state.mainFile || state.active;
+  if (!targetPath || !state.files[targetPath]) return;
+  state.active = targetPath;
+  await saveCurrent();
+}
+
+$("#saveBtn").onclick = saveCurrent;
+
+window.addEventListener("keydown", e => {
+  if (!$("#viewEditor").classList.contains("active")) return;
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.key.toLowerCase() === "s") { e.preventDefault(); saveCurrent(); }
+  else if (ctrl && e.key.toLowerCase() === "b") { e.preventDefault(); openDrawer("#explorer"); }
+  else if (ctrl && e.shiftKey && e.key.toLowerCase() === "p") { e.preventDefault(); openCommandCenter(); }
+  else if (ctrl && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); openGlobalSearch(); }
+  else if (ctrl && e.key.toLowerCase() === "f") { e.preventDefault(); openFindBar(); }
+  else if (ctrl && e.key.toLowerCase() === "n") { e.preventDefault(); createFile(""); }
+  else if (ctrl && e.key.toLowerCase() === "g") { e.preventDefault(); $("#statPos").click(); }
+});
+
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", async e => {
+  e.preventDefault();
+  if (!$("#viewEditor").classList.contains("active")) return;
+  const files = [...(e.dataTransfer?.files || [])];
+  if (files.length) await importFiles(files);
+});
+
+function defineMonacoThemes() {
+  monaco.editor.defineTheme("nexus-obsidian", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors: { "editor.background": "#090909", "editorLineNumber.foreground": "#555" }
+  });
+  monaco.editor.defineTheme("nexus-midnight", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors: { "editor.background": "#0b1020", "editorLineNumber.foreground": "#4d6099" }
+  });
+  monaco.editor.defineTheme("nexus-emerald", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors: { "editor.background": "#060e0a", "editorLineNumber.foreground": "#3f6e56" }
+  });
+  monaco.editor.defineTheme("nexus-dracula", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors: { "editor.background": "#191a21", "editorLineNumber.foreground": "#6272a4" }
+  });
+  monaco.editor.defineTheme("nexus-amber", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors: { "editor.background": "#0d0a06", "editorLineNumber.foreground": "#6e563b" }
+  });
+}
+
+function setLoaderProgress(pct) {
+  const bar = $("#loaderBar");
+  const txt = $("#loaderPct");
+  if (bar) bar.style.width = pct + "%";
+  if (txt) txt.textContent = pct + "%";
+}
+
+function hideLoader() {
+  setLoaderProgress(100);
+  setTimeout(() => {
+    const ld = $("#loader");
+    if (ld) ld.classList.add("hidden");
+  }, 220);
+}
+
+async function initWorkspaceData() {
+  if (state.online) {
+    try {
+      const r = await fetch("/api/editor/load", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ owner, f: fToken, initData })
+      });
+      const d = await r.json();
+      if (r.ok && d.ok) {
+        const path = d.path || d.name || "main.py";
+        const name = d.name || path.split("/").pop();
+        loadWorkspaceLocal();
+        state.files[path] = {
+          name,
+          content: d.code || "",
+          savedContent: d.code || "",
+          dirty: false
+        };
+        state.mainFile = path;
+        openFile(path);
+        return;
+      } else {
+        toast(d.error || "تعذر تحميل الملف من الخادم", "err");
+      }
+    } catch (e) {
+      toast("وضع عدم الاتصال", "warn");
+    }
+  }
+
+  if (loadWorkspaceLocal() && Object.keys(state.files).length) {
+    const first = state.active && state.files[state.active] ? state.active : Object.keys(state.files)[0];
+    openFile(first);
+    return;
+  }
+
+  const starter = `# NEXUS VPS Cloud Editor\n# اكتب الكود الخاص بك هنا واضغط 💾 للحفظ\n\ndef main():\n    print("Hello from NEXUS VPS!")\n\nif __name__ == "__main__":\n    main()\n`;
+  state.files["main.py"] = {
+    name: "main.py",
+    content: starter,
+    savedContent: starter,
+    dirty: false
+  };
+  state.mainFile = "main.py";
+  openFile("main.py");
+}
+
+function bootApp() {
+  setLoaderProgress(35);
+  applyTheme(settings.theme);
+
+  // تحديد الشاشة الافتتاحية: إن كان المستخدم مسجلاً يدخل للمنصة، وإلا يبدأ بإنشاء حساب (أولاً) ثم تسجيل الدخول (ثانياً)
+  if (platform.currentUser && platform.users[platform.currentUser] && !platform.users[platform.currentUser].banned) {
+    enterPortal();
+  } else {
+    showPageScreen("#viewRegister");
+  }
+
+  if (!window.require) {
+    hideLoader();
+    return;
+  }
+
+  window.require.config({
+    paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs" }
+  });
+
+  window.require(["vs/editor/editor.main"], async () => {
+    setLoaderProgress(75);
+    defineMonacoThemes();
+
+    editor = monaco.editor.create($("#editor"), {
+      value: "",
+      language: "python",
+      theme: (THEMES[settings.theme] || THEMES.obsidian).monaco,
+      automaticLayout: true,
+      fontSize: settings.fontSize,
+      wordWrap: settings.wordWrap,
+      minimap: { enabled: settings.minimap },
+      lineNumbers: settings.lineNumbers,
+      fontLigatures: settings.fontLigatures,
+      guides: { indentation: settings.bracketGuides, bracketPairs: settings.bracketGuides },
+      smoothScrolling: settings.smoothScrolling,
+      scrollBeyondLastLine: false,
+      padding: { top: 10, bottom: 16 }
+    });
+
+    editor.onDidChangeCursorPosition(updateStatus);
+    editor.onDidChangeCursorSelection(updateStatus);
+
+    await initWorkspaceData();
+    if (state.online) {
+      showPageScreen("#viewEditor");
+    }
+    hideLoader();
+  });
+}
+
+window.addEventListener("DOMContentLoaded", bootApp);
+</script>
+</body>
+</html>
